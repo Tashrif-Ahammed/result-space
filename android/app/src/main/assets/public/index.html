@@ -147,6 +147,18 @@ label{display:block; font-size:11.5px; font-weight:700; color:var(--ink-soft); m
 .insight-item:last-child{border-bottom:none;}
 .avatar{width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg, var(--amber-soft), var(--amber)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0;}
 
+/* SEMESTER / ARCHIVE */
+.sem-alert{display:none; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; padding:12px 16px; border-radius:var(--radius-sm); background:var(--warn-bg); border:1.5px solid var(--warn); font-size:13.5px; line-height:1.5;}
+.sem-alert.show{display:flex;}
+.sem-alert .sem-alert-text{flex:1; min-width:200px;}
+.sem-current{font-size:20px; font-weight:800; color:var(--amber-deep); margin:4px 0;}
+.sem-picks{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.sem-picks .chip{justify-content:center; min-width:64px; color:var(--ink);}
+.sem-picks .chip.active{color:var(--on-accent);}
+.sem-picks .chip:hover:not(.active){background:var(--cream-3); color:var(--ink);}
+.sem-json{width:100%; font-family:var(--mono); font-size:11.5px; color:var(--ink); background:var(--card); padding:10px; border:1px solid var(--line); border-radius:8px; resize:vertical;}
+.sem-preview{margin:10px 0; font-size:12.5px; line-height:1.7;}
+
 /* SHEET */
 .searchbar{position:relative; max-width:280px;}
 .searchbar input{padding-left:34px;}
@@ -471,7 +483,7 @@ html, body{overscroll-behavior-y:none;}
 <aside class="sidebar" id="sidebar">
   <div class="brand">
     <div class="brand-mark">R</div>
-    <div><div class="brand-text">ResultSpace</div><div class="brand-sub">Test Manager</div></div>
+    <div><div class="brand-text">ResultSpace</div><div class="brand-sub" id="semSidebarLabel">Test Manager</div></div>
   </div>
   <div class="brand-credit">Developed by Tashrif(2301059)</div>
   <nav class="navlist">
@@ -499,6 +511,10 @@ html, body{overscroll-behavior-y:none;}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3-4 3 2 4-6"/><circle cx="7" cy="15" r="1"/><circle cx="10" cy="11" r="1"/><circle cx="13" cy="13" r="1"/><circle cx="17" cy="7" r="1"/></svg>
       CT Statistics
     </button>
+    <button class="nav-item" data-page="archive" onclick="switchPage('archive')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg>
+      Archive
+    </button>
   </nav>
   <div class="sidebar-foot">
     <button class="nav-item" data-page="settings" onclick="switchPage('settings')">
@@ -519,6 +535,24 @@ html, body{overscroll-behavior-y:none;}
     <div>
       <div class="page-title" id="pageTitle">Dashboard</div>
       <div class="page-sub" id="pageSub">Your performance overview</div>
+    </div>
+  </div>
+
+  <!-- Shown on every page while an archived semester is open -->
+  <div class="sem-alert" id="semAlert" role="status">
+    <div class="sem-alert-text">📁 Currently showing <b id="semAlertLabel"></b> semester (archived). Changes you make here are saved to this semester.</div>
+    <button class="sm" onclick="switchToPresent()">Switch to Present</button>
+  </div>
+
+  <!-- ARCHIVE -->
+  <div class="page" id="page-archive">
+    <div class="card">
+      <div class="hint">Showing current semester</div>
+      <div class="sem-current" id="semCurrentLabel"></div>
+      <div class="hint" id="semCurrentMeta" style="margin-bottom:18px;"></div>
+      <label for="semSwitchSelect">Switch to</label>
+      <select id="semSwitchSelect" onchange="onSemesterSelect(this.value)" style="max-width:360px;"></select>
+      <div class="hint" id="semArchiveHint" style="margin-top:10px;"></div>
     </div>
   </div>
 
@@ -754,6 +788,7 @@ html, body{overscroll-behavior-y:none;}
     <span class="chip" data-tab="profile" onclick="switchSettingsTab('profile')">Profile</span>
     <span class="chip" data-tab="courses" onclick="switchSettingsTab('courses')">Courses</span>
     <span class="chip" data-tab="backup" onclick="switchSettingsTab('backup')">Backup & Sync</span>
+    <span class="chip" data-tab="admin" id="settingsJumpAdmin" onclick="switchSettingsTab('admin')" style="display:none;">Admin</span>
   </div>
   <div class="card" id="settingsNameRollSection" data-settings-panel="profile">
     <div class="card-title" style="margin-bottom:14px;">Profile</div>
@@ -797,6 +832,12 @@ html, body{overscroll-behavior-y:none;}
     <button class="sm" style="margin-top:10px;" onclick="addCourse()">+ Add Course</button>
   </div>
 
+  <div class="card" data-settings-panel="admin">
+    <div class="card-title" style="margin-bottom:6px;">Admin</div>
+    <div class="hint" style="margin-bottom:12px;">Present semester: <b id="semAdminLabel"></b>. Declaring a new one moves the present courses, exams and targets to Archive. Classmates stay. Your section gets the new semester on their next app launch (if auto import is on).</div>
+    <button onclick="openSemesterModal()">🎓 Declare New Semester</button>
+  </div>
+
   <div class="card" id="settingsBackupSection" data-settings-panel="backup">
     <div class="card-title" style="margin-bottom:14px;">Backup & Synchronization</div>
     <div class="settings-section" style="padding-top:0;">
@@ -825,6 +866,30 @@ html, body{overscroll-behavior-y:none;}
 </div>
 </div>
 
+
+<!-- DECLARE NEW SEMESTER -->
+<div class="modal-overlay" id="semesterOverlay" onclick="if(event.target===this) closeSemesterModal()">
+  <div class="modal" style="width:520px;">
+    <div class="modal-title">Declare New Semester</div>
+    <label>1. Year</label>
+    <div class="sem-picks" id="semYearPicks"></div>
+    <label>2. Semester</label>
+    <div class="sem-picks" id="semParityPicks"></div>
+    <label>3. Course info (JSON)</label>
+    <div class="hint" style="margin-bottom:8px;">Copy the format, fill in your courses (or give it to any AI with your course list), then upload the file or paste it below. Only <b>shortName</b> is required.</div>
+    <div class="row" style="margin-bottom:8px;">
+      <button class="ghost sm" onclick="copyCourseJsonFormat()">📋 Copy JSON format</button>
+      <button class="ghost sm" onclick="document.getElementById('semJsonFile').click()">⬆ Upload JSON file</button>
+      <input type="file" id="semJsonFile" accept=".json,.txt,application/json" style="display:none" onchange="loadCourseJsonFile(this.files[0]); this.value='';">
+    </div>
+    <textarea class="sem-json" id="semJsonText" rows="7" placeholder="…or paste the JSON here" oninput="validateSemesterForm()"></textarea>
+    <div class="sem-preview" id="semPreview"></div>
+    <div class="row">
+      <button id="semDeclareBtn" style="flex:1; justify-content:center;" onclick="declareSemester()" disabled>Declare Semester</button>
+      <button class="ghost" style="flex:1; justify-content:center;" onclick="closeSemesterModal()">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- APP UPDATE MODAL -->
 <div class="modal-overlay" id="appUpdateOverlay">
@@ -1840,10 +1905,12 @@ function mirrorSharedPacketIfSource(){
   if(!currentUser || currentUser.email !== SOURCE_EMAIL) return;
   clearTimeout(mirrorTimer);
   mirrorTimer = setTimeout(()=>{
+    const present = presentData();
     db.collection('sharedPackets').doc(SHARED_PACKET_ID).set({
-      courses: settings.courses || [],
+      semester,
+      courses: present.courses || [],
       students: students || [],
-      exams: exams || [],
+      exams: present.exams || [],
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }).then(()=> devLog('info', 'Shared exam packet mirrored'))
       .catch(err=> devLog('error', 'Shared packet mirror failed', err.message));
@@ -2130,12 +2197,15 @@ async function openImportPrompt({auto}={}){
   renderImportPromptSummary();
 }
 // Diffs the shared packet against what the signed-in user already has locally.
+// True when the packet belongs to a different semester than the one this account is in.
+function packetStartsSemester(pkt){ return !!(pkt && pkt.semester) && semId(pkt.semester) !== semId(semester); }
 function computeSharedDiff(pkt){
-  const haveShort = new Set(courseNames());
+  const base = packetStartsSemester(pkt) ? (semesterArchive[semId(pkt.semester)] || {courses:[], exams:[]}) : presentData();
+  const haveShort = new Set((base.courses||[]).map(c=>c.shortName));
   const newCourses = (pkt.courses||[]).filter(c=> c && c.shortName && !haveShort.has(c.shortName));
   const haveRoll = new Set(students.map(s=>s.roll));
   const newStudents = (pkt.students||[]).filter(s=> s && s.roll && !haveRoll.has(s.roll));
-  const haveExam = new Set(exams.map(e=> e.course+'::'+e.ctNumber));
+  const haveExam = new Set((base.exams||[]).map(e=> e.course+'::'+e.ctNumber));
   const newExams = (pkt.exams||[]).filter(e=> !haveExam.has(e.course+'::'+e.ctNumber));
   return {newCourses, newStudents, newExams};
 }
@@ -2145,14 +2215,14 @@ function renderImportPromptSummary(){
   const skipBtn = document.getElementById('importPromptSkipBtn');
   const t = IMPORT_PROMPT_TEXT;
   const pkt = sharedPacketCache;
-  if(!pkt || !(pkt.exams||[]).length){
+  if(!pkt || (!(pkt.exams||[]).length && !packetStartsSemester(pkt))){
     box.innerHTML = `<span class="hint">${t.none}</span>`;
     goBtn.style.display = 'none';
     skipBtn.textContent = t.closeBtn;
     return;
   }
   const {newCourses, newStudents, newExams} = computeSharedDiff(pkt);
-  if(newExams.length===0 && newStudents.length===0 && newCourses.length===0){
+  if(newExams.length===0 && newStudents.length===0 && newCourses.length===0 && !packetStartsSemester(pkt)){
     box.innerHTML = `<span class="hint">✅ ${t.nothingNew}</span>`;
     goBtn.style.display = 'none';
     skipBtn.textContent = t.closeBtn;
@@ -2165,6 +2235,7 @@ function renderImportPromptSummary(){
   });
   const lines = Object.entries(byCourse).map(([course, cts])=> `<b>${escapeHtml(course)}</b> — ${cts.map(escapeHtml).join(', ')}`).join('<br>');
   const extras = [];
+  if(packetStartsSemester(pkt)) extras.push(`New semester: <b>${semLabel(pkt.semester)}</b> (current data moves to Archive)`);
   if(newStudents.length) extras.push(`+${newStudents.length} new classmate${newStudents.length>1?'s':''}`);
   if(newCourses.length) extras.push(`+${newCourses.length} new course${newCourses.length>1?'s':''}`);
   box.innerHTML = `
@@ -2190,6 +2261,11 @@ function skipImportPrompt(){
 // in `pkt` isn't already present locally into courses/students/exams and persists. Returns the
 // diff that was applied so each caller can decide how to tell the person about it.
 function applySharedDiff(pkt){
+  viewSemester(null);
+  if(packetStartsSemester(pkt)){
+    switchPresentSemester(pkt.semester, []);
+    toast(`🎓 New semester: ${semLabel(semester)}. Older data is in Archive.`);
+  }
   const {newCourses, newStudents, newExams} = computeSharedDiff(pkt);
   newCourses.forEach(c=> settings.courses.push({fullName:c.fullName||'', code:c.code||'', shortName:c.shortName, keywords:c.keywords||''}));
   newStudents.forEach(s=> students.push({roll:s.roll, name:s.name||''}));
@@ -2205,6 +2281,7 @@ function applySharedDiff(pkt){
 function importSharedExamData(){
   const pkt = sharedPacketCache;
   if(!pkt) return;
+  if(packetStartsSemester(pkt) && !userDocLoaded){ toast('Still loading your data — check your connection and try again.'); return; }
   const goBtn = document.getElementById('importPromptGoBtn');
   goBtn.disabled = true; goBtn.textContent = IMPORT_PROMPT_TEXT.importing;
 
@@ -2230,10 +2307,12 @@ async function autoImportTashrifSilently(){
   if(!currentUser || currentUser.email === SOURCE_EMAIL) return;
   if(!isEligibleRoll((settings.myRoll||'').trim())){ devLog('info', 'Auto-import skipped: roll not in eligible range'); return; }
   if(settings.autoImportTashrif === false){ devLog('info', 'Auto-import skipped: turned off in settings'); return; } // default is ON
+  if(!userDocLoaded || viewSemId) return;
   try{
     const snap = await db.collection('sharedPackets').doc(SHARED_PACKET_ID).get();
     const pkt = snap.exists ? snap.data() : null;
-    if(!pkt || !(pkt.exams||[]).length) return;
+    if(!pkt || (!(pkt.exams||[]).length && !packetStartsSemester(pkt))) return;
+    if(viewSemId) return; // the person opened an archive while this was loading
     sharedPacketCache = pkt;
     const {newCourses, newStudents, newExams, examNames} = applySharedDiff(pkt);
     if(newExams.length || newStudents.length || newCourses.length){
@@ -2377,8 +2456,12 @@ async function deleteEverything(){
   if(!ok) return;
   flushPendingStorageWrites();
   runWithDeleteWait('Deleting all your data…', async ()=>{
+    viewSemester(null);
     students = []; exams = []; targetsExpectations = {};
     settings = {myName:'', myRoll:'', courses:[]};
+    semester = {...DEFAULT_SEMESTER}; semesterArchive = {};
+    delete userDocCache.semester; delete userDocCache.semesterArchive;
+    renderSemesterUi();
     try{
       await userDocRef.set({students:[], exams:[], settings, targetsExpectations:{}, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
       closeClassmateDetail();
@@ -2619,6 +2702,222 @@ window.addEventListener('offline', ()=>{ syncStatus = 'offline'; if(devConsoleOp
 window.addEventListener('error', (e)=>{ devLog('error', 'Uncaught error', e.message); });
 window.addEventListener('unhandledrejection', (e)=>{ devLog('error', 'Unhandled promise rejection', e.reason && e.reason.message ? e.reason.message : String(e.reason)); });
 
+/* ============================= SEMESTERS & ARCHIVE =============================
+   The top-level Firestore fields (settings.courses, exams, targetsExpectations) always hold the
+   PRESENT semester. Older ones live in `semesterArchive`, keyed by id. Viewing an archived
+   semester swaps it into the in-memory globals, so every page shows it without changes;
+   storageSet() routes writes back into that archive slot. Classmates are shared by all semesters.
+   Data saved before this feature existed belongs to 2nd Year Even. */
+const DEFAULT_SEMESTER = {year:2, parity:'even'};
+let semester = {...DEFAULT_SEMESTER};   // the present semester
+let semesterArchive = {};               // id -> {year, parity, courses, exams, targetsExpectations}
+let viewSemId = null;                   // archived semester on screen, or null for present
+let presentStash = null;                // present data, held while an archive is on screen
+let userDocLoaded = false;              // never move semesters around on top of an unloaded account
+
+function semId(s){ return `y${s.year}-${s.parity}`; }
+function semLabel(s){
+  const ord = {1:'1st', 2:'2nd', 3:'3rd', 4:'4th'}[s.year] || s.year;
+  return `${ord} Year ${s.parity==='odd' ? 'Odd' : 'Even'}`;
+}
+function viewedSemester(){ return viewSemId ? semesterArchive[viewSemId] : semester; }
+function isAdmin(){ return !!currentUser && currentUser.email === SOURCE_EMAIL; }
+function cloneData(v){ return JSON.parse(JSON.stringify(v)); }
+function presentData(){
+  return viewSemId ? presentStash : {courses:settings.courses, exams, targetsExpectations};
+}
+// Archived marks keep only what is still needed, so the account document stays well under
+// Firestore's 1 MB limit across many semesters.
+function compactExams(list){
+  return list.map(e=>({...e, marks:Object.fromEntries(Object.entries(e.marks||{}).map(([roll,m])=> [roll, m.mismatch ? m : {value:m.value ?? null}]))}));
+}
+function showSemesterData(data){
+  settings = {...settings, courses:data.courses};
+  exams = data.exams;
+  targetsExpectations = data.targetsExpectations;
+}
+function resetSemesterScopedUi(){
+  selectedExamIds.clear(); lastAnalysis = null;
+  ctSimulations = {}; ctSelectedCourse = '';
+  sortState = {col:null, dir:0}; teEditMode = null;
+  pendingSheetEdits.clear(); updateSheetPendingBar();
+  resetSheetSort();
+  closeClassmateDetail();
+  ['deviationBannerWrap','ctCourseTabs','perfTable'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML=''; });
+}
+function refreshSemesterViews(){
+  renderSemesterUi();
+  renderCourseChips(); populateExamForm(); refreshAllViews();
+  const active = document.querySelector('.page.active');
+  if(active && active.id==='page-ctstats') renderCtStatistics();
+}
+// Read-only switch: changes what is on screen, writes nothing.
+function viewSemester(id){
+  const target = (id && semesterArchive[id]) ? id : null;
+  if(target === viewSemId) return;
+  if(!viewSemId) presentStash = {courses:settings.courses, exams, targetsExpectations};
+  if(target){
+    const a = cloneData(semesterArchive[target]);
+    viewSemId = target;
+    showSemesterData({courses:normalizeCoursesArray(a.courses), exams:a.exams||[], targetsExpectations:a.targetsExpectations||{}});
+  } else {
+    viewSemId = null;
+    showSemesterData(presentStash);
+    presentStash = null;
+  }
+  resetSemesterScopedUi();
+  refreshSemesterViews();
+}
+async function onSemesterSelect(id){
+  if(!(await resolvePendingSheetEdits())){ renderSemesterUi(); return; }
+  viewSemester(id === semId(semester) ? null : id);
+  if(!viewSemId){ toast(`Back to present: ${semLabel(semester)}`); return; }
+  toast(`Now showing ${semLabel(viewedSemester())}`);
+  switchPage('dashboard');
+}
+async function switchToPresent(){
+  if(!(await resolvePendingSheetEdits())) return;
+  viewSemester(null);
+  toast(`Back to present: ${semLabel(semester)}`);
+}
+// Makes `next` the present semester. The old present goes to the archive (dropped only if it has
+// no exams and no targets), and `next` is restored from the archive if it was there before.
+function switchPresentSemester(next, courses){
+  viewSemester(null);
+  const curId = semId(semester), nextId = semId(next);
+  if(curId === nextId) return;
+  if(exams.length || Object.keys(targetsExpectations).length){
+    semesterArchive[curId] = cloneData({year:semester.year, parity:semester.parity, courses:settings.courses, exams:compactExams(exams), targetsExpectations});
+  } else delete semesterArchive[curId];
+  const old = semesterArchive[nextId];
+  delete semesterArchive[nextId];
+  semester = {year:next.year, parity:next.parity};
+  showSemesterData({
+    courses: courses.length ? courses : normalizeCoursesArray(old?.courses),
+    exams: old?.exams || [],
+    targetsExpectations: old?.targetsExpectations || {}
+  });
+  resetSemesterScopedUi();
+  commitSemesterState();
+  refreshSemesterViews();
+}
+// One immediate write, so the archive and the new present can never be saved half-way.
+function commitSemesterState(){
+  const data = {settings, exams, targetsExpectations, semester, semesterArchive};
+  Object.keys(data).forEach(k=>{ userDocCache[k] = data[k]; clearTimeout(storageTimers[k]); });
+  mirrorSharedPacketIfSource();
+  if(!userDocRef) return;
+  userDocRef.set({...data, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {mergeFields:[...Object.keys(data), 'updatedAt']})
+    .then(()=>{ saveLocalUserDocCache(currentUser.uid, userDocCache); })
+    .catch(err=>{ devLog('error','Semester save failed', err.message); toast('Save failed — check connection'); });
+}
+function renderSemesterUi(){
+  const shown = viewedSemester();
+  const set = (id, text)=>{ const el=document.getElementById(id); if(el) el.textContent = text; };
+  set('semSidebarLabel', semLabel(shown));
+  set('semAlertLabel', semLabel(shown));
+  set('semCurrentLabel', semLabel(shown) + (viewSemId ? ' (archived)' : ' (present)'));
+  set('semCurrentMeta', `${exams.length} exam${exams.length===1?'':'s'} · ${settings.courses.length} course${settings.courses.length===1?'':'s'}`);
+  set('semAdminLabel', semLabel(semester));
+  document.getElementById('semAlert').classList.toggle('show', !!viewSemId);
+  const ids = Object.keys(semesterArchive).sort().reverse();
+  const sel = document.getElementById('semSwitchSelect');
+  const option = (id, s, n, tag)=> `<option value="${id}">${semLabel(s)}${tag} · ${n} exam${n===1?'':'s'}</option>`;
+  sel.innerHTML = option(semId(semester), semester, presentData().exams.length, ' (present)')
+    + ids.map(id=> option(id, semesterArchive[id], (semesterArchive[id].exams||[]).length, '')).join('');
+  sel.value = viewSemId || semId(semester);
+  set('semArchiveHint', ids.length ? 'Every page will show the data of the semester you pick.' : 'No archived semester yet. When a new semester is declared, this one will appear here.');
+  document.getElementById('settingsJumpAdmin').style.display = isAdmin() ? '' : 'none';
+}
+
+/* ---------- Declare new semester (admin) ---------- */
+let semPick = {year:null, parity:null};
+const COURSE_JSON_FORMAT = JSON.stringify({courses:[
+  {fullName:'Full course name', code:'EEE 3101', shortName:'Short name', keywords:'keyword 1, keyword 2, teacher name'},
+  {fullName:'Another course name', code:'MATH 3101', shortName:'Math', keywords:''}
+]}, null, 2);
+async function openSemesterModal(){
+  if(!isAdmin()) return;
+  if(!userDocLoaded){ toast('Still loading your data — check your connection and try again.'); return; }
+  if(!(await resolvePendingSheetEdits())) return;
+  viewSemester(null);
+  semPick = {year:null, parity:null};
+  document.getElementById('semJsonText').value = '';
+  renderSemesterPicks();
+  validateSemesterForm();
+  document.getElementById('semesterOverlay').classList.add('open');
+}
+function closeSemesterModal(){ document.getElementById('semesterOverlay').classList.remove('open'); }
+function renderSemesterPicks(){
+  const chip = (key, value, text)=> `<button type="button" class="chip ${semPick[key]===value?'active':''}" onclick="pickSemester('${key}', ${typeof value==='number' ? value : `'${value}'`})">${text}</button>`;
+  document.getElementById('semYearPicks').innerHTML = [1,2,3,4].map(y=> chip('year', y, ['1st','2nd','3rd','4th'][y-1]+' Year')).join('');
+  document.getElementById('semParityPicks').innerHTML = chip('parity','odd','Odd') + chip('parity','even','Even');
+}
+function pickSemester(key, value){ semPick[key] = value; renderSemesterPicks(); validateSemesterForm(); }
+// Returns {courses} or {error}.
+function parseCourseJson(text){
+  let data;
+  try{ data = JSON.parse(text.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'')); }
+  catch(e){ return {error:'This is not valid JSON. Check for a missing comma, quote or bracket.'}; }
+  const list = Array.isArray(data) ? data : data?.courses;
+  if(!Array.isArray(list) || !list.length) return {error:'No courses found. Use the copied format.'};
+  const courses = [], seen = new Set();
+  for(let i=0;i<list.length;i++){
+    const c = list[i] || {};
+    const field = k=> String(c[k] ?? '').trim();
+    const shortName = field('shortName');
+    if(!shortName) return {error:`Course ${i+1} has no "shortName".`};
+    if(seen.has(shortName.toLowerCase())) return {error:`"${shortName}" is listed twice.`};
+    seen.add(shortName.toLowerCase());
+    courses.push({fullName:field('fullName'), code:field('code'), shortName, keywords: Array.isArray(c.keywords) ? c.keywords.join(', ') : field('keywords')});
+  }
+  if(courses.some(c=> c.shortName==='Short name')) return {error:'Replace the sample values with your own courses.'};
+  return {courses};
+}
+function validateSemesterForm(){
+  const text = document.getElementById('semJsonText').value;
+  const result = text.trim() ? parseCourseJson(text) : {};
+  const same = semPick.year && semPick.parity && semId(semPick) === semId(semester);
+  let html = '';
+  if(same) html += `<div style="color:var(--err);">${semLabel(semester)} is already the present semester.</div>`;
+  if(result.error) html += `<div style="color:var(--err);">${escapeHtml(result.error)}</div>`;
+  if(result.courses) html += `<div style="color:var(--ok); font-weight:700;">✓ ${result.courses.length} course${result.courses.length===1?'':'s'}</div>`
+    + result.courses.map(c=>`<div><b>${escapeHtml(c.shortName)}</b> ${escapeHtml([c.code, c.fullName].filter(Boolean).join(' · '))}</div>`).join('');
+  document.getElementById('semPreview').innerHTML = html;
+  document.getElementById('semDeclareBtn').disabled = !(semPick.year && semPick.parity && !same && result.courses);
+}
+function loadCourseJsonFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{ document.getElementById('semJsonText').value = e.target.result; validateSemesterForm(); };
+  reader.onerror = ()=> toast('Could not read the file');
+  reader.readAsText(file);
+}
+async function copyCourseJsonFormat(){
+  try{ await navigator.clipboard.writeText(COURSE_JSON_FORMAT); }
+  catch(e){
+    // Older Android WebViews have no async clipboard.
+    const ta = document.createElement('textarea');
+    ta.value = COURSE_JSON_FORMAT; document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove();
+    if(!ok){ document.getElementById('semJsonText').value = COURSE_JSON_FORMAT; validateSemesterForm(); toast('Could not copy — the format is in the box below'); return; }
+  }
+  toast('JSON format copied');
+}
+async function declareSemester(){
+  if(!isAdmin()) return;
+  const next = {year:semPick.year, parity:semPick.parity};
+  const {courses} = parseCourseJson(document.getElementById('semJsonText').value);
+  if(!courses || !next.year || !next.parity) return;
+  const restoring = semesterArchive[semId(next)] ? `\n\n${semLabel(next)} is in Archive — its old exams will come back.` : '';
+  closeSemesterModal();
+  const ok = await appConfirm(`${semLabel(semester)} will move to Archive and ${semLabel(next)} will start with ${courses.length} course${courses.length===1?'':'s'}.${restoring}`, {title:`Start ${semLabel(next)}?`, confirmText:'Declare'});
+  if(!ok){ document.getElementById('semesterOverlay').classList.add('open'); return; }
+  switchPresentSemester(next, courses);
+  switchPage('dashboard');
+  showResultModal(true, `${semLabel(next)} is now the present semester.`, 'New semester declared');
+}
+
 /* ============================= STORAGE (Firestore) ============================= */
 // Reads from the in-memory cache that was populated from Firestore at login —
 // avoids a network round trip on every single get.
@@ -2628,6 +2927,17 @@ function storageGet(key){
 // Debounced per-key write: rapid edits (typing, dragging) collapse into one write
 // ~500ms after the user stops, instead of hammering Firestore on every keystroke.
 function storageSet(key, value){
+  // While an archived semester is on screen, its data must not overwrite the present one.
+  if(viewSemId){
+    const slot = semesterArchive[viewSemId];
+    if(key==='exams' || key==='targetsExpectations'){
+      slot[key] = value; key = 'semesterArchive'; value = semesterArchive;
+    } else if(key==='settings'){
+      slot.courses = value.courses;
+      storageSet('semesterArchive', semesterArchive);
+      value = {...value, courses:presentStash.courses};
+    }
+  }
   userDocCache[key] = value;
   if(key==='settings' || key==='students' || key==='exams') mirrorSharedPacketIfSource();
   if(!userDocRef) return;
@@ -2638,7 +2948,8 @@ function storageSet(key, value){
   storageTimers[key] = setTimeout(()=>{
     if(mySession !== sessionToken) return; // stale — user switched/logged out since this was scheduled
     const t0 = performance.now();
-    myDocRef.set({[key]: value, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge:true})
+    // mergeFields replaces the whole field; {merge:true} would keep keys that were removed from a map.
+    myDocRef.set({[key]: value, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {mergeFields:[key, 'updatedAt']})
       .then(()=>{
         if(mySession !== sessionToken) return;
         syncStatus='synced'; lastSyncTime=new Date(); renderDevSyncStatus();
@@ -2762,6 +3073,7 @@ auth.onAuthStateChanged(async (user)=>{
   Object.keys(storageTimers).forEach(k=> delete storageTimers[k]);
   students = []; exams = []; targetsExpectations = {};
   settings = {myName:'', myRoll:'', courses:[]};
+  semester = {...DEFAULT_SEMESTER}; semesterArchive = {}; viewSemId = null; presentStash = null; userDocLoaded = false;
   const splash = document.getElementById('splashScreen');
   if(user){
     currentUser = user;
@@ -2825,6 +3137,9 @@ function saveLocalUserDocCache(uid, data){
 // authoritative Firestore copy comes back.
 function renderAppFromUserDocCache(){
   const savedKey = storageGet('apiKey'); document.getElementById('apiKeyInput').value = savedKey || '';
+  const openArchive = viewSemId; viewSemId = null; presentStash = null;
+  semester = storageGet('semester') || {...DEFAULT_SEMESTER};
+  semesterArchive = storageGet('semesterArchive') || {};
   students = storageGet('students') || [];
   exams = storageGet('exams') || [];
   targetsExpectations = storageGet('targetsExpectations') || {};
@@ -2854,6 +3169,8 @@ function renderAppFromUserDocCache(){
   renderExamChips();
   renderDashboard();
   renderGreeting();
+  renderSemesterUi();
+  if(openArchive) viewSemester(openArchive);
 }
 
 async function loadUserDataAndRenderApp(){
@@ -2876,6 +3193,7 @@ async function loadUserDataAndRenderApp(){
       renderAppFromUserDocCache();
     }
     if(uid) saveLocalUserDocCache(uid, fresh);
+    userDocLoaded = true;
   }catch(e){
     console.error('Failed to load Firestore doc', e);
     devLog('error', 'Failed to load Firestore document', e.message);
@@ -3243,6 +3561,7 @@ const PAGE_META = {
   students:{title:'Classmates', sub:'Manage roll and name records'},
   analysis:{title:'Analysis', sub:'Ranking and statistics'},
   ctstats:{title:'CT Statistics', sub:'Class test planner'},
+  archive:{title:'Archive', sub:'Previous semesters'},
   settings:{title:'Settings', sub:'Account, courses, and preferences'}
 };
 function toggleSidebar(){
@@ -3273,6 +3592,7 @@ async function switchPage(name){
   }
   if(name === 'dashboard') renderDashboard();
   if(name === 'ctstats') renderCtStatistics();
+  if(name === 'archive' || name === 'settings') renderSemesterUi();
 }
 
 /* ============================= UTILS ============================= */
@@ -3289,6 +3609,7 @@ function refreshAllViews(){
   renderExamChips();
   if(document.getElementById('page-analysis')?.classList.contains('active')) computeAnalysis();
   if(document.getElementById('classmateDetailView')?.classList.contains('open')) renderClassmateDetail();
+  renderSemesterUi();
 }
 
 /* ============================= APP CONFIRM DIALOG (replaces browser confirm()) ============================= */
@@ -3325,7 +3646,7 @@ function initials(name){
 }
 function exportFileName(ext){
   const d = new Date(); const p = n=>String(n).padStart(2,'0');
-  return `ResultSpace_Sheet_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.${ext}`;
+  return `ResultSpace_Sheet_${semId(viewedSemester())}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.${ext}`;
 }
 async function confirmExport(kind){
   const label = {csv:'CSV', xlsx:'Excel (XLS)', pdf:'PDF'}[kind];
@@ -4699,6 +5020,7 @@ async function runExtraction(){
   const forcedCtRaw = document.getElementById('ctSelect').value;
   const forced = (forcedCourseRaw && forcedCtRaw) ? {course:forcedCourseRaw, ct:Number(forcedCtRaw)} : null;
 
+  extractionSemId = semId(viewedSemester());
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Processing';
@@ -4853,6 +5175,7 @@ function normalizeCourseName(name){
 
 /* ============================= REVIEW MODAL (confirm before saving) ============================= */
 let reviewGroups = [];
+let extractionSemId = null;
 function openReviewModal(groups){
   // If a course was already picked on the Add Exam form, every detected CT belongs to that
   // course — apply it to all groups so nobody has to re-pick it from each dropdown.
@@ -5014,6 +5337,7 @@ function removeReviewGroup(i){
 function saveReviewedGroups(){
   const invalid = reviewGroups.filter(g=> !g.course || !g.ctNumber);
   if(invalid.length){ toast('Pick a course and CT for every detected result before saving.'); return; }
+  if(extractionSemId && extractionSemId !== semId(viewedSemester())){ toast('The semester changed after this file was read. Close this and submit the file again.'); return; }
 
   const ignoreToggle = document.getElementById('ignoreNewRollsToggle');
   const ignoreNewRolls = ignoreToggle ? ignoreToggle.checked : false;
@@ -5331,7 +5655,7 @@ function exportSheetPDF(){
     const body = rows.map(([roll,name])=> [roll, name||'', ...exams.map(ex=> String(ex.marks[roll]?.value ?? ''))]);
     const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
     doc.setFontSize(14);
-    doc.text('ResultSpace — Master Sheet', 14, 14);
+    doc.text(`ResultSpace — Master Sheet (${semLabel(viewedSemester())})`, 14, 14);
     if(typeof doc.autoTable === 'function'){
       doc.autoTable({
         head, body, startY: 20,
@@ -5358,17 +5682,26 @@ function exportSheetPDF(){
   }catch(e){ toast('Could not create PDF file'); devLog('error','PDF export failed', e.message); }
 }
 
-function exportState(){ downloadText(JSON.stringify({students, exams, settings, targetsExpectations, exportedAt:new Date().toISOString()}, null, 2), 'resultspace_backup.json', 'Your backup is downloaded successfully.'); }
+function exportState(){
+  const present = presentData();
+  downloadText(JSON.stringify({students, exams:present.exams, settings:{...settings, courses:present.courses}, targetsExpectations:present.targetsExpectations, semester, semesterArchive, exportedAt:new Date().toISOString()}, null, 2), 'resultspace_backup.json', 'Your backup is downloaded successfully.');
+}
 function importState(file){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = e=>{
     try{
       const data = JSON.parse(e.target.result);
+      // Backups made before semesters existed are 2nd Year Even. Nothing present or archived is
+      // lost: the backup's semester becomes present and a different present one is archived.
+      switchPresentSemester(data.semester || DEFAULT_SEMESTER, []);
+      semesterArchive = {...semesterArchive, ...(data.semesterArchive||{})};
+      delete semesterArchive[semId(semester)];
       students = data.students || []; exams = data.exams || []; settings = data.settings || settings;
       targetsExpectations = data.targetsExpectations || {};
       settings.courses = normalizeCoursesArray(settings.courses);
-      storageSet('students', students); storageSet('exams', exams); storageSet('settings', settings);
+      storageSet('students', students); storageSet('targetsExpectations', targetsExpectations);
+      commitSemesterState(); renderSemesterUi();
       document.getElementById('myNameInput').value = settings.myName || '';
       document.getElementById('myRollInput').value = settings.myRoll || '';
       document.getElementById('classmateRollStart').value = settings.classRollStart || '';
