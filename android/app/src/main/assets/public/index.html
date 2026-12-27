@@ -408,6 +408,182 @@ html, body{overscroll-behavior-y:none;}
 .sidebar-backdrop{display:none; position:fixed; inset:0; background:#00000055; z-index:850;}
 .sidebar-backdrop.open{display:block;}
 
+/* ================= NEW FEATURE ELEMENTS ================= */
+.api-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;}
+.api-head .settings-label{margin:0;}
+.api-status{display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:var(--ink-soft);}
+.dot{width:9px; height:9px; border-radius:50%; background:var(--ink-faint); flex-shrink:0; display:inline-block;}
+.api-status[data-state="active"]{color:var(--ok);}
+.api-status[data-state="active"] .dot{background:var(--ok); box-shadow:0 0 0 3px var(--ok-bg);}
+.api-status[data-state="bad"]{color:var(--err);}
+.api-status[data-state="bad"] .dot{background:var(--err);}
+.api-status[data-state="limited"] .dot, .api-status[data-state="checking"] .dot{background:var(--warn);}
+.course-tools{margin:4px 0 14px;}
+.course-edit{border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; margin-bottom:10px;}
+.course-edit-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px;}
+.course-fields{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:8px;}
+.course-fields .f-fullName, .course-fields .f-keywords{grid-column:1/-1;}
+.course-edit .course-field{margin:0; text-transform:none; letter-spacing:0;}
+.course-field span{display:block; font-size:11px; color:var(--ink-soft); margin-bottom:3px; font-weight:600;}
+#semCourseList + button{margin-bottom:12px;}
+#semYearPicks{display:grid; grid-template-columns:repeat(4,minmax(0,1fr));}
+#semYearPicks .chip{min-width:0; padding-left:4px; padding-right:4px; white-space:nowrap;}
+.sem-picks button.chip{color:var(--ink);}
+.sem-picks button.chip.active{color:var(--on-accent);}
+.json-box{border-top:1px solid var(--line); padding-top:10px;}
+.json-box summary{cursor:pointer; font-weight:700; font-size:13px; color:var(--amber-deep); padding:4px 0;}
+.badge.b-new{background:var(--ok-bg); color:var(--ok);} .badge.b-update{background:var(--warn-bg); color:var(--warn);}
+.segmented{display:flex; gap:4px; padding:4px; background:var(--cream-2); border:1px solid var(--line); border-radius:12px; margin-bottom:14px;}
+.segmented button{flex:1; justify-content:center; background:transparent; color:var(--ink-soft); box-shadow:none;}
+.segmented button.active, .segmented button.active:hover:not(:disabled){background:var(--card); color:var(--amber-deep); box-shadow:var(--shadow);}
+.segmented button:hover:not(:disabled){background:transparent; color:var(--ink);}
+.user-stats{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin-bottom:14px;}
+.user-stat{grid-column:span 2; background:var(--card); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px;}
+.user-stat:nth-child(n+4){grid-column:span 3;}
+.user-stat b{display:block; font-size:22px; color:var(--amber-deep);}
+.user-stat span{font-size:11.5px; color:var(--ink-soft); font-weight:600;}
+.user-stat.online b{color:var(--ok);}
+.user-row{border-top:1px solid var(--line); padding:12px 0;}
+.user-top{display:flex; align-items:center; gap:10px;}
+.user-row[data-state="online"] .dot{background:var(--ok); box-shadow:0 0 0 3px var(--ok-bg);}
+.user-row[data-state="in"] .dot{background:var(--amber);}
+.user-who{flex:1; min-width:0;}
+.user-who b, .user-when b{display:block; font-size:13.5px;}
+.user-who span, .user-when span{display:block; font-size:11.5px; color:var(--ink-soft); overflow-wrap:anywhere;}
+.user-when{text-align:right; white-space:nowrap;}
+.user-row[data-state="online"] .user-when b{color:var(--ok);}
+.user-row summary{cursor:pointer; font-size:11.5px; font-weight:700; color:var(--ink-faint); margin:6px 0 0 19px;}
+.user-row dl{display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:8px 0 0 19px; font-size:12px;}
+.user-row dt{color:var(--ink-soft);} .user-row dd{margin:0; font-weight:600;}
+.setup-note pre{white-space:pre-wrap; word-break:break-word; background:var(--cream-2); border-radius:10px; padding:12px; font-size:11px; user-select:text;}
+
+/* ================= PREMIUM FINISH (same layout, richer surfaces) ================= */
+:root{--shadow:0 1px 2px rgba(60,42,12,.06), 0 8px 24px -12px rgba(60,42,12,.18); --edge:rgba(255,255,255,.9);}
+[data-theme="dark"]{--shadow:0 1px 2px rgba(0,0,0,.45), 0 12px 28px -16px rgba(0,0,0,.7); --edge:rgba(255,224,170,.07);}
+body{-webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;}
+:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+.card, .kpi-card, .course-summary-card, .me-card, .user-stat{
+  border-color:color-mix(in srgb, var(--amber) 14%, var(--line));
+  box-shadow:inset 0 1px 0 var(--edge), var(--shadow);
+}
+.card, .kpi-card, .course-summary-card{background-image:linear-gradient(180deg, color-mix(in srgb, var(--amber) 3.5%, transparent), transparent 90px);}
+.card-title{letter-spacing:-.01em;}
+.page-title, .greeting{letter-spacing:-.02em;}
+.kpi-num, .course-summary-card .cs-avg, .stat-num, .me-stat-num, .rank-num, .rank-score, .rank-tag, .course-row .c-val, td.roll-cell, td.mark-cell, .rank-score, .me-roll, .rank-roll, .student-card .roll{font-family:inherit;}
+.kpi-num, .cs-avg, .stat-num{letter-spacing:-.02em;}
+.kpi-icon{display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:color-mix(in srgb, var(--amber) 13%, transparent); font-size:17px;}
+button:not(.ghost):not(.btn-danger):not(.chip):not(.nav-item):not(.icon-x):not(.hamburger):not(.segmented button){box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 4px 12px -6px color-mix(in srgb, var(--amber) 60%, transparent);}
+button:disabled{box-shadow:none !important;}
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 20%, transparent);}
+.avatar, .me-avatar, .brand-mark{box-shadow:inset 0 1px 0 rgba(255,255,255,.3);}
+.modal{border-color:color-mix(in srgb, var(--amber) 18%, var(--line)); box-shadow:inset 0 1px 0 var(--edge), var(--shadow-lg);}
+.student-card{box-shadow:inset 0 1px 0 var(--edge);}
+
+/* ================= LAYOUT FIXES ================= */
+/* Grid children may shrink, so a chart or long name can't push the page sideways. */
+.two-col, .grid2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.two-col > *, .grid2 > *, .main, .page, .card{min-width:0;}
+.card canvas{max-width:100%;}
+.fs-header label{margin:0;}
+#authUserEmail{word-break:normal !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+@media(max-width:900px){.two-col, .grid2{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:820px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+  .kpi-card{padding:14px;}
+  .course-summary-card:last-child:nth-child(odd){grid-column:1/-1;}
+  .settings-jump-bar{gap:6px; flex-wrap:wrap; overflow:visible;}
+  .settings-jump-bar .chip{flex:1 1 auto; justify-content:center; text-align:center; padding-left:8px; padding-right:8px;}
+  table.sheet{font-size:12.5px;}
+  table.sheet thead th, table.sheet tbody td{padding:9px 5px;}
+  table.sheet thead th{letter-spacing:0;}
+  table.sheet tbody td:nth-child(3){max-width:76px; overflow:hidden; text-overflow:ellipsis;}
+  table.sheet thead th:nth-child(2), table.sheet tbody td:nth-child(2){position:sticky; left:0; background:var(--card); z-index:1;}
+  table.sheet thead th:nth-child(2){background:var(--cream-2); z-index:3;}
+  .rank-row{display:grid; grid-template-columns:22px 32px minmax(0,1fr) auto; column-gap:8px; row-gap:2px;}
+  .rank-num{grid-column:1; grid-row:1/span 2; width:auto;}
+  .rank-row .avatar{grid-column:2; grid-row:1/span 2;}
+  .rank-name{grid-column:3; grid-row:1/span 2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rank-name .rank-roll{display:block;}
+  .rank-score{grid-column:4; grid-row:1; justify-self:end; white-space:nowrap; font-size:12.5px;}
+  .rank-row .delta-tag{grid-column:4; grid-row:2; justify-self:end; min-width:0;}
+  .card{padding-left:16px; padding-right:16px;}
+  table.perf-table th, table.perf-table td{padding:7px 4px;}
+  .modal{padding:20px 18px;}
+  .modal .row > button{white-space:nowrap; padding-left:8px; padding-right:8px;}
+}
+
+/* ================= CALM FINISH: quiet surfaces, soft motion ================= */
+:root{
+  --cream:#F8F5EF; --cream-2:#F1ECE2; --cream-3:#E8E0D0;
+  --amber:#B87418; --amber-deep:#8A5310; --amber-soft:#D9A45A;
+  --ink:#27201A; --ink-soft:#655A4C; --ink-faint:#978C7C;
+  --line:#EAE4D9; --card:#FFFFFF;
+  --shadow:0 1px 2px rgba(50,38,20,.04), 0 6px 20px -10px rgba(50,38,20,.10);
+  --shadow-lg:0 24px 60px -18px rgba(40,30,15,.28);
+  --edge:transparent; --radius:18px; --radius-sm:12px;
+  --ease:cubic-bezier(.22,.8,.24,1);
+}
+[data-theme="dark"]{
+  --cream:#13110F; --cream-2:#1F1C18; --cream-3:#2A2621;
+  --amber:#D9A35B; --amber-deep:#E5B877; --amber-soft:#B98440;
+  --ink:#EFE9DF; --ink-soft:#B9AF9F; --ink-faint:#827969;
+  --line:#2C2823; --card:#1A1815; --sidebar:#0F0E0C;
+  --shadow:0 1px 2px rgba(0,0,0,.25), 0 10px 26px -14px rgba(0,0,0,.55);
+  --shadow-lg:0 28px 70px -20px rgba(0,0,0,.75);
+  --edge:rgba(255,255,255,.025);
+}
+html{scroll-behavior:smooth;}
+body{letter-spacing:.001em; line-height:1.45;}
+.card, .kpi-card, .course-summary-card, .me-card, .user-stat, #sheetContainer, .modal{border-color:var(--line);}
+.card, .kpi-card, .course-summary-card{background-image:none;}
+.me-card{background:var(--card);}
+.kpi-card::before{display:none;}
+.modal{border-radius:22px;}
+.card-title{font-weight:700; font-size:15.5px;}
+.page-title{font-weight:750;}
+.kpi-num, .course-summary-card .cs-avg, .stat-num, .me-stat-num, .user-stat b{color:var(--ink); font-weight:700;}
+.kpi-icon{background:var(--cream-2); color:var(--amber-deep); border-radius:11px;}
+.kpi-icon svg{width:18px; height:18px;}
+label, .settings-label, .card label{text-transform:none; letter-spacing:0; font-weight:600;}
+.course-summary-card .cs-label, .course-row .c-label, table.sheet thead th, table.perf-table th, .stat-label{text-transform:none; letter-spacing:0;}
+.brand-mark, .nav-item.active, .avatar, .me-avatar{background:var(--amber);}
+.bar-fill{background:var(--amber);}
+.nav-item{border-radius:12px;}
+.nav-item.active{box-shadow:none;}
+
+/* Buttons: flat, no jump on hover, a small press on tap */
+button{font-weight:600; border-radius:11px; transition:background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .15s var(--ease), opacity .2s;}
+button:not(.ghost):not(.btn-danger):not(.chip):not(.nav-item):not(.icon-x):not(.hamburger):not(.segmented button){box-shadow:none;}
+button:hover:not(:disabled){transform:none; background:color-mix(in srgb, var(--amber) 88%, var(--ink));}
+button:active:not(:disabled){transform:scale(.975);}
+button.ghost, button.icon-x{border-color:var(--line);}
+button.ghost:hover:not(:disabled){background:var(--cream-2); color:var(--amber-deep);}
+button.danger:hover:not(:disabled){background:#8f2f16; color:#fff;}
+button.icon-x:hover:not(:disabled){background:var(--err); color:#fff;}
+.nav-item:hover:not(:disabled){background:#ffffff0d; color:#fff;}
+.nav-item.active:hover:not(:disabled){background:var(--amber); color:var(--on-accent);}
+.chip:hover:not(:disabled){background:var(--cream-3); color:var(--ink);}
+.chip.active, .chip.active:hover:not(:disabled){background:var(--amber); border-color:var(--amber); color:var(--on-accent);}
+.chip{transition:background-color .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);}
+.segmented button:hover:not(:disabled){background:transparent;}
+.settings-jump-bar .chip.active, .settings-jump-bar .chip.active:hover:not(:disabled){background:var(--amber); border-color:var(--amber); color:var(--on-accent);}
+.segmented button.active, .segmented button.active:hover:not(:disabled){background:var(--card); color:var(--amber-deep);}
+.privacy-link-btn:hover:not(:disabled){background:none; color:var(--ink-soft);}
+input, select, textarea{transition:border-color .2s var(--ease), box-shadow .2s var(--ease);}
+
+/* Motion */
+.sidebar{transition:transform .34s var(--ease);}
+.page.active{animation:rise .32s var(--ease);}
+.card{animation:none;}
+.student-card, .rank-row, .user-row, table.sheet tbody tr{transition:background-color .2s var(--ease), border-color .2s var(--ease);}
+.student-card:hover{border-color:var(--amber-soft);}
+.modal-overlay{backdrop-filter:blur(8px); animation:fadeIn .22s var(--ease);}
+.modal-overlay.open .modal{animation:pop .3s var(--ease);}
+.fullscreen-view{animation:fadeIn .22s var(--ease);}
+@keyframes rise{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+@keyframes pop{from{opacity:0; transform:translateY(12px) scale(.975);} to{opacity:1; transform:none;}}
+@media(prefers-reduced-motion:reduce){ *{animation-duration:.01ms !important; transition-duration:.01ms !important;} }
+
 </style>
 </head>
 <body data-theme="dark">
@@ -807,7 +983,7 @@ html, body{overscroll-behavior-y:none;}
       </div>
     </div>
     <div class="settings-section" id="settingsApiKeySection">
-      <label class="settings-label" for="apiKeyInput">API Key</label>
+      <div class="api-head"><label class="settings-label" for="apiKeyInput">API Key</label><span class="api-status" id="apiStatus" data-state="none" role="status"><i class="dot"></i><span id="apiStatusText">Not set</span></span></div>
       <div class="row" style="gap:8px; flex-wrap:nowrap;">
         <input type="password" id="apiKeyInput" placeholder="Paste key here" oninput="saveApiKey()" style="flex:1;">
         <button class="sm" onclick="confirmApiKeyDone()">Done</button>
@@ -828,14 +1004,35 @@ html, body{overscroll-behavior-y:none;}
   <div class="card" id="settingsCourseSection" data-settings-panel="courses">
     <div class="card-title" style="margin-bottom:14px;">Courses</div>
     <div class="hint" style="margin-bottom:8px;">The AI uses <b>Full Course Name</b>, <b>Course Code</b>, and <b>Keyword(s)</b> to recognize a course even when a result sheet only shows a code or a slightly different name (e.g. "EEE 2203" → matched to your course automatically). <b>Short Name</b> is what shows up everywhere else in the app — dashboard, sheet, charts. <b>Tip:</b> add the teacher's name to Keyword(s) too — result sheets often label a test by teacher rather than course.</div>
+    <div class="row course-tools">
+      <button class="sm" onclick="addCourse()">+ Add Course</button>
+      <button class="ghost sm" onclick="openCourseImport()">⬆ Import JSON</button>
+      <button class="ghost sm" onclick="copyCourseJsonFormat()">📋 Copy JSON format</button>
+    </div>
     <div id="courseChips"></div>
-    <button class="sm" style="margin-top:10px;" onclick="addCourse()">+ Add Course</button>
   </div>
 
-  <div class="card" data-settings-panel="admin">
-    <div class="card-title" style="margin-bottom:6px;">Admin</div>
-    <div class="hint" style="margin-bottom:12px;">Present semester: <b id="semAdminLabel"></b>. Declaring a new one moves the present courses, exams and targets to Archive. Classmates stay. Your section gets the new semester on their next app launch (if auto import is on).</div>
-    <button onclick="openSemesterModal()">🎓 Declare New Semester</button>
+  <div data-settings-panel="admin">
+    <div class="segmented" role="tablist">
+      <button type="button" role="tab" data-admin-tab="users" onclick="switchAdminTab('users')">Users</button>
+      <button type="button" role="tab" data-admin-tab="semester" onclick="switchAdminTab('semester')">Semester</button>
+    </div>
+    <div data-admin-panel="users">
+      <div class="user-stats" id="userStats"></div>
+      <div class="card">
+        <div class="card-head">
+          <div class="searchbar"><input type="text" id="userSearch" placeholder="Search name, email or roll" oninput="renderUsers()"></div>
+          <button class="ghost sm" onclick="loadUsers()">↻ Refresh</button>
+        </div>
+        <div id="userList"></div>
+        <div class="hint" style="margin-top:12px;">An account appears here after it opens the updated app once.</div>
+      </div>
+    </div>
+    <div class="card" data-admin-panel="semester">
+      <div class="card-title" style="margin-bottom:6px;">Semester</div>
+      <div class="hint" style="margin-bottom:12px;">Present semester: <b id="semAdminLabel"></b>. Declaring a new one moves the present courses, exams and targets to Archive. Classmates stay. Your section gets the new semester on their next app launch (if auto import is on).</div>
+      <button onclick="openSemesterModal()">🎓 Declare New Semester</button>
+    </div>
   </div>
 
   <div class="card" id="settingsBackupSection" data-settings-panel="backup">
@@ -875,18 +1072,44 @@ html, body{overscroll-behavior-y:none;}
     <div class="sem-picks" id="semYearPicks"></div>
     <label>2. Semester</label>
     <div class="sem-picks" id="semParityPicks"></div>
-    <label>3. Course info (JSON)</label>
-    <div class="hint" style="margin-bottom:8px;">Copy the format, fill in your courses (or give it to any AI with your course list), then upload the file or paste it below. Only <b>shortName</b> is required.</div>
-    <div class="row" style="margin-bottom:8px;">
-      <button class="ghost sm" onclick="copyCourseJsonFormat()">📋 Copy JSON format</button>
-      <button class="ghost sm" onclick="document.getElementById('semJsonFile').click()">⬆ Upload JSON file</button>
-      <input type="file" id="semJsonFile" accept=".json,.txt,application/json" style="display:none" onchange="loadCourseJsonFile(this.files[0]); this.value='';">
-    </div>
-    <textarea class="sem-json" id="semJsonText" rows="7" placeholder="…or paste the JSON here" oninput="validateSemesterForm()"></textarea>
+    <label>3. Courses</label>
+    <div id="semCourseList"></div>
+    <button type="button" class="ghost sm" onclick="addDraftCourse()">+ Add Course</button>
+    <details class="json-box" id="semJsonBox">
+      <summary>Fill from JSON instead</summary>
+      <div class="hint" style="margin:8px 0;">Copy the format, fill in your courses, then upload the file or paste it here. The list above is filled from it, and you can still edit it.</div>
+      <div class="row" style="margin-bottom:8px;">
+        <button type="button" class="ghost sm" onclick="copyCourseJsonFormat()">📋 Copy JSON format</button>
+        <button type="button" class="ghost sm" onclick="document.getElementById('semJsonFile').click()">⬆ Upload JSON file</button>
+        <input type="file" id="semJsonFile" accept=".json,.txt,application/json" style="display:none" onchange="loadTextFile(this.files[0], 'semJsonText', importDraftJson); this.value='';">
+      </div>
+      <textarea class="sem-json" id="semJsonText" rows="6" placeholder="Paste JSON here" oninput="importDraftJson()"></textarea>
+      <div class="sem-preview" id="semJsonNote"></div>
+    </details>
     <div class="sem-preview" id="semPreview"></div>
     <div class="row">
       <button id="semDeclareBtn" style="flex:1; justify-content:center;" onclick="declareSemester()" disabled>Declare Semester</button>
       <button class="ghost" style="flex:1; justify-content:center;" onclick="closeSemesterModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT COURSES (settings) -->
+<div class="modal-overlay" id="courseImportOverlay" onclick="if(event.target===this) closeCourseImport()">
+  <div class="modal" style="width:480px;">
+    <div class="modal-title" style="margin-bottom:6px;">Import courses from JSON</div>
+    <div class="hint" style="margin-bottom:10px;">Upload a file or paste below. Only shortName is required.</div>
+    <div class="row" style="margin-bottom:8px;">
+      <button class="ghost sm" onclick="copyCourseJsonFormat()">📋 Copy JSON format</button>
+      <button class="ghost sm" onclick="document.getElementById('courseImportFile').click()">⬆ Upload JSON file</button>
+      <input type="file" id="courseImportFile" accept=".json,.txt,application/json" style="display:none" onchange="loadTextFile(this.files[0], 'courseImportText', previewCourseImport); this.value='';">
+    </div>
+    <textarea class="sem-json" id="courseImportText" rows="7" placeholder="Paste JSON here" oninput="previewCourseImport()"></textarea>
+    <div class="sem-preview" id="courseImportPreview"></div>
+    <button id="courseImportMergeBtn" style="width:100%; justify-content:center;" onclick="applyCourseImport(false)" disabled>Add and update courses</button>
+    <div class="row" style="margin-top:8px;">
+      <button id="courseImportReplaceBtn" class="ghost" style="flex:1; justify-content:center;" onclick="applyCourseImport(true)" disabled>Replace all</button>
+      <button class="ghost" style="flex:1; justify-content:center;" onclick="closeCourseImport()">Cancel</button>
     </div>
   </div>
 </div>
@@ -2486,6 +2709,8 @@ async function deleteAccountFlow(){
 async function attemptAccountDeletion(){
   return runWithDeleteWait('Deleting your account…', async ()=>{
     try{
+      stopPresence();
+      await db.collection('presence').doc(currentUser.uid).delete().catch(()=>{});
       if(userDocRef) await userDocRef.delete(); // remove the doc entirely, not just its fields
       await currentUser.delete();
       showResultModal(true, 'Your account and all data have been permanently deleted.');
@@ -2842,7 +3067,11 @@ async function openSemesterModal(){
   if(!(await resolvePendingSheetEdits())) return;
   viewSemester(null);
   semPick = {year:null, parity:null};
+  semDraft = [blankCourse()];
   document.getElementById('semJsonText').value = '';
+  document.getElementById('semJsonNote').innerHTML = '';
+  document.getElementById('semJsonBox').open = false;
+  renderDraftCourses();
   renderSemesterPicks();
   validateSemesterForm();
   document.getElementById('semesterOverlay').classList.add('open');
@@ -2874,24 +3103,47 @@ function parseCourseJson(text){
   if(courses.some(c=> c.shortName==='Short name')) return {error:'Replace the sample values with your own courses.'};
   return {courses};
 }
-function validateSemesterForm(){
-  const text = document.getElementById('semJsonText').value;
-  const result = text.trim() ? parseCourseJson(text) : {};
-  const same = semPick.year && semPick.parity && semId(semPick) === semId(semester);
-  let html = '';
-  if(same) html += `<div style="color:var(--err);">${semLabel(semester)} is already the present semester.</div>`;
-  if(result.error) html += `<div style="color:var(--err);">${escapeHtml(result.error)}</div>`;
-  if(result.courses) html += `<div style="color:var(--ok); font-weight:700;">✓ ${result.courses.length} course${result.courses.length===1?'':'s'}</div>`
-    + result.courses.map(c=>`<div><b>${escapeHtml(c.shortName)}</b> ${escapeHtml([c.code, c.fullName].filter(Boolean).join(' · '))}</div>`).join('');
-  document.getElementById('semPreview').innerHTML = html;
-  document.getElementById('semDeclareBtn').disabled = !(semPick.year && semPick.parity && !same && result.courses);
+let semDraft = [];
+function blankCourse(){ return {fullName:'', code:'', shortName:'', keywords:''}; }
+function renderDraftCourses(){
+  document.getElementById('semCourseList').innerHTML = semDraft.map((c,i)=> courseCardHtml(c, i, 'updateDraftCourse', 'removeDraftCourse')).join('');
 }
-function loadCourseJsonFile(file){
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = e=>{ document.getElementById('semJsonText').value = e.target.result; validateSemesterForm(); };
-  reader.onerror = ()=> toast('Could not read the file');
-  reader.readAsText(file);
+function addDraftCourse(){ semDraft.push(blankCourse()); renderDraftCourses(); validateSemesterForm(); }
+function removeDraftCourse(i){ semDraft.splice(i,1); renderDraftCourses(); validateSemesterForm(); }
+function updateDraftCourse(i, key, value){ semDraft[i][key] = value; validateSemesterForm(); }
+function importDraftJson(){
+  const text = document.getElementById('semJsonText').value;
+  const note = document.getElementById('semJsonNote');
+  if(!text.trim()){ note.innerHTML = ''; return; }
+  const result = parseCourseJson(text);
+  if(result.error){ note.innerHTML = `<div style="color:var(--err);">${escapeHtml(result.error)}</div>`; return; }
+  semDraft = result.courses;
+  renderDraftCourses(); validateSemesterForm();
+  note.innerHTML = `<div style="color:var(--ok);">✓ ${result.courses.length} course${result.courses.length===1?'':'s'} added to the list above</div>`;
+}
+// Returns {courses} or {error}. Completely empty cards are ignored.
+function readDraftCourses(){
+  const courses = [], seen = new Set();
+  for(let i=0;i<semDraft.length;i++){
+    const c = {};
+    ['fullName','code','shortName','keywords'].forEach(k=> c[k] = String(semDraft[i][k]||'').trim());
+    if(!c.fullName && !c.code && !c.shortName && !c.keywords) continue;
+    if(!c.shortName) return {error:`Course ${i+1} needs a short name.`};
+    if(seen.has(c.shortName.toLowerCase())) return {error:`"${c.shortName}" is listed twice.`};
+    seen.add(c.shortName.toLowerCase());
+    courses.push(c);
+  }
+  return courses.length ? {courses} : {error:'Add at least one course.'};
+}
+function validateSemesterForm(){
+  const result = readDraftCourses();
+  const picked = semPick.year && semPick.parity;
+  const same = picked && semId(semPick) === semId(semester);
+  const problem = !picked ? 'Choose the year and semester.' : same ? `${semLabel(semester)} is already the present semester.` : result.error;
+  document.getElementById('semPreview').innerHTML = problem
+    ? `<div class="hint">${escapeHtml(problem)}</div>`
+    : `<div style="color:var(--ok);">Ready: ${semLabel(semPick)}, ${result.courses.length} course${result.courses.length===1?'':'s'}</div>`;
+  document.getElementById('semDeclareBtn').disabled = !!problem;
 }
 async function copyCourseJsonFormat(){
   try{ await navigator.clipboard.writeText(COURSE_JSON_FORMAT); }
@@ -2900,14 +3152,14 @@ async function copyCourseJsonFormat(){
     const ta = document.createElement('textarea');
     ta.value = COURSE_JSON_FORMAT; document.body.appendChild(ta); ta.select();
     const ok = document.execCommand('copy'); ta.remove();
-    if(!ok){ document.getElementById('semJsonText').value = COURSE_JSON_FORMAT; validateSemesterForm(); toast('Could not copy — the format is in the box below'); return; }
+    if(!ok){ window.prompt('Copy this format', COURSE_JSON_FORMAT); return; }
   }
   toast('JSON format copied');
 }
 async function declareSemester(){
   if(!isAdmin()) return;
   const next = {year:semPick.year, parity:semPick.parity};
-  const {courses} = parseCourseJson(document.getElementById('semJsonText').value);
+  const {courses} = readDraftCourses();
   if(!courses || !next.year || !next.parity) return;
   const restoring = semesterArchive[semId(next)] ? `\n\n${semLabel(next)} is in Archive — its old exams will come back.` : '';
   closeSemesterModal();
@@ -2916,6 +3168,139 @@ async function declareSemester(){
   switchPresentSemester(next, courses);
   switchPage('dashboard');
   showResultModal(true, `${semLabel(next)} is now the present semester.`, 'New semester declared');
+}
+
+/* ============================= PRESENCE & ADMIN USERS =============================
+   Each signed-in app keeps one small document, presence/{uid}, up to date. Only the admin can
+   read them all (enforced by the Firestore rules below, not by this page). */
+const PRESENCE_BEAT_MS = 60000;
+const ONLINE_WINDOW_MS = 3 * 60000;
+const PRESENCE_RULES = `match /presence/{userId} {
+  allow get, create, update, delete: if request.auth != null && request.auth.uid == userId;
+  allow read: if request.auth != null && request.auth.token.email == '${SOURCE_EMAIL}';
+}`;
+let presenceTimer = null, presenceRef = null;
+function presenceData(active){
+  return {
+    email: currentUser.email || '', name: settings.myName || '', roll: settings.myRoll || '',
+    semester: semLabel(semester), platform: isNativeApp() ? 'Android app' : 'Web', appVersion: APP_VERSION,
+    loggedIn: true, active, lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+  };
+}
+function writePresence(extra, active = document.visibilityState === 'visible'){
+  if(!presenceRef || !currentUser) return Promise.resolve();
+  return presenceRef.set({...presenceData(active), ...extra}, {merge:true})
+    .catch(err=>{
+      devLog('info', 'Usage status not saved', err.message);
+      if(err.code === 'permission-denied') stopPresence(); // rules not added yet
+    });
+}
+async function startPresence(){
+  stopPresence();
+  if(!currentUser) return;
+  const session = sessionToken;
+  const ref = db.collection('presence').doc(currentUser.uid);
+  let first = false;
+  try{ const snap = await ref.get(); first = !snap.exists || !snap.data().firstSeen; }
+  catch(e){ devLog('info', 'Usage status unavailable', e.message); return; }
+  if(session !== sessionToken) return; // logged out while loading
+  presenceRef = ref;
+  const extra = {opens: firebase.firestore.FieldValue.increment(1)};
+  if(first) extra.firstSeen = firebase.firestore.FieldValue.serverTimestamp();
+  writePresence(extra);
+  if(!presenceRef) return;
+  presenceTimer = setInterval(()=>{
+    if(document.visibilityState === 'visible') writePresence({minutes: firebase.firestore.FieldValue.increment(1)});
+  }, PRESENCE_BEAT_MS);
+}
+function stopPresence(){ clearInterval(presenceTimer); presenceTimer = null; presenceRef = null; }
+document.addEventListener('visibilitychange', ()=> writePresence({}));
+
+let adminTab = 'users', adminUsers = null, userRefreshTimer = null;
+function switchAdminTab(tab){
+  adminTab = tab;
+  document.querySelectorAll('[data-admin-tab]').forEach(b=>{ b.classList.toggle('active', b.dataset.adminTab===tab); b.setAttribute('aria-selected', b.dataset.adminTab===tab); });
+  document.querySelectorAll('[data-admin-panel]').forEach(p=> p.style.display = p.dataset.adminPanel===tab ? '' : 'none');
+  clearInterval(userRefreshTimer);
+  if(tab !== 'users' || !isAdmin()) return;
+  loadUsers();
+  userRefreshTimer = setInterval(()=>{
+    const open = document.querySelector('[data-settings-panel="admin"].active') && document.getElementById('page-settings').classList.contains('active');
+    if(!open || !isAdmin()){ clearInterval(userRefreshTimer); return; }
+    if(document.visibilityState === 'visible') loadUsers();
+  }, 30000);
+}
+function toMillis(t){ return t?.toMillis ? t.toMillis() : (t?.ms ?? null); }
+function timeAgo(ms){
+  if(!ms) return 'never';
+  const min = Math.floor((Date.now()-ms)/60000);
+  if(min < 1) return 'just now';
+  if(min < 60) return `${min} min ago`;
+  if(min < 1440) return `${Math.floor(min/60)} h ago`;
+  const days = Math.floor(min/1440);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+function fmtDateTime(ms){ return ms ? new Date(ms).toLocaleString([], {day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit'}) : '—'; }
+function userState(u){
+  if(!u.loggedIn) return 'out';
+  return u.active && Date.now()-u.seen < ONLINE_WINDOW_MS ? 'online' : 'in';
+}
+async function loadUsers(){
+  if(!isAdmin()) return;
+  const list = document.getElementById('userList');
+  if(!adminUsers) list.innerHTML = '<div class="empty-state">Loading users…</div>';
+  try{
+    const snap = await db.collection('presence').get();
+    adminUsers = snap.docs.map(d=>{ const u = d.data({serverTimestamps:'estimate'}); return {...u, seen:toMillis(u.lastSeen), since:toMillis(u.firstSeen)}; });
+    renderUsers();
+  }catch(e){
+    adminUsers = null;
+    document.getElementById('userStats').innerHTML = '';
+    list.innerHTML = e.code === 'permission-denied'
+      ? `<div class="setup-note"><b>One-time setup needed</b><div class="hint">Firebase is blocking this list. In Firebase Console, open Firestore Database, then Rules. Paste the block below inside <code>match /databases/{database}/documents { … }</code> and press Publish.</div><pre>${escapeHtml(PRESENCE_RULES)}</pre><button class="sm" onclick="copyPresenceRules()">Copy rules</button></div>`
+      : '<div class="empty-state">Could not load users. Check your connection and press Refresh.</div>';
+    devLog('error', 'Could not load users', e.message);
+  }
+}
+async function copyPresenceRules(){
+  try{ await navigator.clipboard.writeText(PRESENCE_RULES); toast('Rules copied'); }
+  catch(e){ window.prompt('Copy these rules', PRESENCE_RULES); }
+}
+function renderUsers(){
+  if(!adminUsers) return;
+  const now = Date.now(), midnight = new Date().setHours(0,0,0,0);
+  const count = fn => adminUsers.filter(fn).length;
+  document.getElementById('userStats').innerHTML = [
+    ['Using now', count(u=>userState(u)==='online'), 'online'],
+    ['Logged in', count(u=>u.loggedIn)],
+    ['Accounts', adminUsers.length],
+    ['Active today', count(u=>u.seen >= midnight)],
+    ['Active in 7 days', count(u=>now-u.seen < 7*86400000)]
+  ].map(([label,n,cls])=>`<div class="user-stat ${cls||''}"><b>${n}</b><span>${label}</span></div>`).join('');
+  const q = document.getElementById('userSearch').value.trim().toLowerCase();
+  const rank = {online:0, in:1, out:2};
+  const rows = adminUsers
+    .filter(u=> !q || [u.name,u.email,u.roll].some(v=>String(v||'').toLowerCase().includes(q)))
+    .sort((a,b)=> rank[userState(a)]-rank[userState(b)] || (b.seen||0)-(a.seen||0));
+  const stateText = {online:'Using now', in:'Logged in', out:'Logged out'};
+  document.getElementById('userList').innerHTML = rows.map(u=>{
+    const state = userState(u), mins = Number(u.minutes)||0;
+    const spent = mins < 60 ? `${mins} min` : `${(mins/60).toFixed(1)} h`;
+    return `<div class="user-row" data-state="${state}">
+      <div class="user-top"><i class="dot"></i>
+        <div class="user-who"><b>${escapeHtml(u.name || 'No name yet')}</b><span>${escapeHtml(u.email)}${u.roll ? ', roll '+escapeHtml(u.roll) : ''}</span></div>
+        <div class="user-when"><b>${state==='online' ? 'Using now' : timeAgo(u.seen)}</b><span>${state==='online' ? '' : stateText[state]}</span></div>
+      </div>
+      <details><summary>Details</summary><dl>
+        <dt>Last used</dt><dd>${fmtDateTime(u.seen)}</dd>
+        <dt>First seen</dt><dd>${fmtDateTime(u.since)}</dd>
+        <dt>Times opened</dt><dd>${Number(u.opens)||0}</dd>
+        <dt>Time in app</dt><dd>${spent}</dd>
+        <dt>Device</dt><dd>${escapeHtml(u.platform || '—')}, v${escapeHtml(u.appVersion || '?')}</dd>
+        <dt>Semester</dt><dd>${escapeHtml(u.semester || '—')}</dd>
+      </dl></details>
+    </div>`;
+  }).join('') || `<div class="empty-state">${q ? 'No user matches your search.' : 'No users recorded yet.'}</div>`;
 }
 
 /* ============================= STORAGE (Firestore) ============================= */
@@ -3063,6 +3448,9 @@ async function authLogout(){
   const ok = await appConfirm('You will need to sign in again to access your data.', {title:'Log out?', confirmText:'Log out', danger:true});
   if(!ok) return;
   devLog('info', `Logged out (${currentUser ? currentUser.email : 'unknown'})`);
+  // Record the logout while still signed in; don't hold the person up if offline.
+  await Promise.race([writePresence({loggedIn:false}, false).then(()=>{}), new Promise(r=>setTimeout(r,1500))]);
+  stopPresence();
   auth.signOut();
 }
 
@@ -3078,16 +3466,19 @@ auth.onAuthStateChanged(async (user)=>{
   if(user){
     currentUser = user;
     userDocRef = db.collection('users').doc(user.uid);
+    adminUsers = null;
     document.getElementById('authScreen').style.display = 'none';
     document.getElementById('authUserEmail').textContent = user.email || '';
     // Don't await this — it paints the dashboard from local cache synchronously
     // before its first network call, and keeps syncing in the background after
     // the screen is already up. Awaiting it here would defeat that.
-    loadUserDataAndRenderApp();
+    loadUserDataAndRenderApp().then(startPresence);
     await revealScreen(splash, document.getElementById('appShell'), 'flex');
     checkForAppUpdateAfterDelay();
     if(justSignedUp){ justSignedUp = false; openWelcome(); }
   }else{
+    stopPresence(); clearInterval(userRefreshTimer); adminUsers = null;
+    document.getElementById('userList').innerHTML = ''; document.getElementById('userStats').innerHTML = '';
     currentUser = null;
     userDocRef = null;
     userDocCache = {};
@@ -3137,6 +3528,7 @@ function saveLocalUserDocCache(uid, data){
 // authoritative Firestore copy comes back.
 function renderAppFromUserDocCache(){
   const savedKey = storageGet('apiKey'); document.getElementById('apiKeyInput').value = savedKey || '';
+  checkApiKey();
   const openArchive = viewSemId; viewSemId = null; presentStash = null;
   semester = storageGet('semester') || {...DEFAULT_SEMESTER};
   semesterArchive = storageGet('semesterArchive') || {};
@@ -3349,7 +3741,33 @@ function renderGreeting(){
   document.getElementById('greetingText').textContent = `${part}${name}`;
 }
 
-function saveApiKey(){ clearTimeout(apiKeySaveTimer); apiKeySaveTimer = setTimeout(()=> storageSet('apiKey', document.getElementById('apiKeyInput').value.trim()), 500); }
+function saveApiKey(){ clearTimeout(apiKeySaveTimer); setApiStatus('checking', 'Checking…'); apiKeySaveTimer = setTimeout(()=>{ storageSet('apiKey', getApiKey()); checkApiKey(true); }, 500); }
+// "Active" means Google accepts the key. Listing models is free, so checking costs no quota.
+let apiCheckSeq = 0, apiChecked = {key:null, at:0};
+function setApiStatus(state, text){
+  const box = document.getElementById('apiStatus'); if(!box) return;
+  box.dataset.state = state;
+  document.getElementById('apiStatusText').textContent = text;
+}
+async function checkApiKey(force){
+  const key = getApiKey();
+  const seq = ++apiCheckSeq;
+  if(!key){ apiChecked = {key:null, at:0}; setApiStatus('none', 'Not set'); return; }
+  if(!force && apiChecked.key === key && Date.now() - apiChecked.at < 60000){ setApiStatus(apiChecked.state, apiChecked.text); return; }
+  setApiStatus('checking', 'Checking…');
+  let state, text;
+  try{
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {headers:{'x-goog-api-key':key}});
+    if(res.ok){ state='active'; text='Active'; }
+    else if(res.status===429){ state='limited'; text='Active, limit reached'; }
+    else if([400,401,403].includes(res.status)){ state='bad'; text='Not working'; }
+    else { state='unknown'; text='Could not check'; }
+  }catch(e){ state='unknown'; text='Offline, not checked'; }
+  if(seq !== apiCheckSeq) return;
+  apiChecked = {key, state, text, at: state==='unknown' ? 0 : Date.now()};
+  setApiStatus(state, text);
+}
+window.addEventListener('online', ()=> checkApiKey(true));
 function getApiKey(){ return document.getElementById('apiKeyInput').value.trim(); }
 // Persists name+roll as the person types, but doesn't trigger the "what's next" guidance —
 // that only fires from the Done buttons now (advanceManualSetup), not on every keystroke.
@@ -3382,6 +3800,7 @@ function advanceManualSetup(){
 function confirmApiKeyDone(){
   clearTimeout(apiKeySaveTimer);
   storageSet('apiKey', document.getElementById('apiKeyInput').value.trim());
+  checkApiKey(true);
   if(!getApiKey()){
     toast(welcomeLang==='bn' ? 'আগে তোমার API Key বসাও।' : 'Paste your API key first.');
     return;
@@ -3452,22 +3871,73 @@ function updateCourseField(idx, field, value){
   storageSet('settings', settings);
   populateExamForm(); refreshAllViews();
 }
-function renderCourseChips(){
-  const box = document.getElementById('courseChips');
-  const rows = settings.courses.map((c,i)=>`
-    <tr>
-      <td><input type="text" value="${escapeHtml(c.fullName)}" placeholder="Full course name" oninput="updateCourseField(${i},'fullName',this.value)"></td>
-      <td><input type="text" value="${escapeHtml(c.code)}" placeholder="Code" oninput="updateCourseField(${i},'code',this.value)"></td>
-      <td><input type="text" value="${escapeHtml(c.shortName)}" placeholder="Short name" oninput="updateCourseField(${i},'shortName',this.value)"></td>
-      <td><input type="text" value="${escapeHtml(c.keywords)}" placeholder="e.g. vlsi, chip design, teacher's name" oninput="updateCourseField(${i},'keywords',this.value)"></td>
-      <td><button class="ghost sm" onclick="removeCourseAt(${i})">✕</button></td>
-    </tr>`).join('');
-  box.innerHTML = `
-    <table class="course-table">
-      <thead><tr><th>Full Course Name</th><th>Code</th><th>Short Name</th><th>Keyword(s)</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="5" class="hint" style="padding:10px 8px;">No courses yet — click "Add Course" below.</td></tr>'}</tbody>
-    </table>`;
+// One editable course, shared by Settings and the new-semester form.
+function courseCardHtml(c, i, onInput, onRemove){
+  const field = (key, label, placeholder)=> `<label class="course-field f-${key}"><span>${label}</span><input type="text" value="${escapeHtml(c[key])}" placeholder="${placeholder}" oninput="${onInput}(${i},'${key}',this.value)"></label>`;
+  return `<div class="course-edit">
+    <div class="course-edit-head"><b>Course ${i+1}</b><button type="button" class="icon-x" onclick="${onRemove}(${i})" aria-label="Remove course ${i+1}">✕</button></div>
+    <div class="course-fields">
+      ${field('shortName','Short name','e.g. Signals')}
+      ${field('code','Code','e.g. EEE 3103')}
+      ${field('fullName','Full name','e.g. Signals and Systems')}
+      ${field('keywords','Keywords','teacher name, topic…')}
+    </div>
+  </div>`;
 }
+function renderCourseChips(){
+  document.getElementById('courseChips').innerHTML = settings.courses.map((c,i)=> courseCardHtml(c, i, 'updateCourseField', 'removeCourseAt')).join('')
+    || '<div class="empty-state">No courses yet. Add one, or import them from JSON.</div>';
+}
+
+/* ---------- Import courses from JSON into the semester on screen ---------- */
+function openCourseImport(){
+  document.getElementById('courseImportText').value = '';
+  previewCourseImport();
+  document.getElementById('courseImportOverlay').classList.add('open');
+}
+function closeCourseImport(){ document.getElementById('courseImportOverlay').classList.remove('open'); }
+function previewCourseImport(){
+  const text = document.getElementById('courseImportText').value;
+  const result = text.trim() ? parseCourseJson(text) : {};
+  let html = '';
+  if(result.error) html = `<div style="color:var(--err);">${escapeHtml(result.error)}</div>`;
+  if(result.courses){
+    const have = new Set(courseNames().map(n=>n.toLowerCase()));
+    html = result.courses.map(c=>`<div><b>${escapeHtml(c.shortName)}</b> <span class="badge ${have.has(c.shortName.toLowerCase()) ? 'b-update' : 'b-new'}">${have.has(c.shortName.toLowerCase()) ? 'update' : 'new'}</span></div>`).join('');
+  }
+  document.getElementById('courseImportPreview').innerHTML = html;
+  document.getElementById('courseImportMergeBtn').disabled = !result.courses;
+  document.getElementById('courseImportReplaceBtn').disabled = !result.courses;
+}
+function loadTextFile(file, targetId, done){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{ document.getElementById(targetId).value = e.target.result; done(); };
+  reader.onerror = ()=> toast('Could not read the file');
+  reader.readAsText(file);
+}
+async function applyCourseImport(replace){
+  const {courses} = parseCourseJson(document.getElementById('courseImportText').value);
+  if(!courses) return;
+  if(replace){
+    closeCourseImport();
+    const ok = await appConfirm(`Your ${settings.courses.length} current course${settings.courses.length===1?'':'s'} will be replaced by ${courses.length} from the JSON. Saved exam marks are kept.`, {title:'Replace all courses?', confirmText:'Replace', danger:true});
+    if(!ok){ document.getElementById('courseImportOverlay').classList.add('open'); return; }
+    settings.courses = courses;
+  } else {
+    courses.forEach(c=>{
+      const old = settings.courses.find(o=>o.shortName.toLowerCase()===c.shortName.toLowerCase());
+      if(!old){ settings.courses.push(c); return; }
+      // Keep the existing short name (exams are filed under it); only fill in what the JSON provides.
+      ['fullName','code','keywords'].forEach(k=>{ if(c[k]) old[k] = c[k]; });
+    });
+    closeCourseImport();
+  }
+  storageSet('settings', settings);
+  renderCourseChips(); populateExamForm(); refreshAllViews();
+  toast(`${courses.length} course${courses.length===1?'':'s'} imported`);
+}
+
 function populateExamForm(){
   const courseSel = document.getElementById('courseSelect');
   const ctSel = document.getElementById('ctSelect');
@@ -3498,6 +3968,8 @@ function openSettings(){ switchPage('settings'); }
 function switchSettingsTab(tab){
   document.querySelectorAll('#settingsJumpBar .chip').forEach(c=> c.classList.toggle('active', c.dataset.tab===tab));
   document.querySelectorAll('[data-settings-panel]').forEach(p=> p.classList.toggle('active', p.dataset.settingsPanel===tab));
+  if(tab==='profile') checkApiKey();
+  if(tab==='admin') switchAdminTab(adminTab);
   window.scrollTo(0, 0);
 }
 function closeSettings(){}
@@ -3529,11 +4001,12 @@ function openPrivacyPolicy(){
     <li><b>Classmate records:</b> roll numbers and names you add manually or extract from files you upload (class lists, result sheets, spreadsheets, images, PDFs).</li>
     <li><b>Exam results:</b> course names, class-test numbers, and marks you upload or enter for yourself and classmates.</li>
     <li><b>Uploaded files</b> (images, PDFs, spreadsheets) are sent to Google's Gemini API for one-time text/data extraction. They are not stored by ResultSpace after extraction.</li>
+    <li><b>Usage information:</b> when you first and last used the app, how often and for how long, whether you are logged in, the app version and whether it is the Android app or the web. The developer can see this together with your email, name and roll number.</li>
     <li><b>Your Gemini API key</b>, which you provide yourself, is stored only in your account so the app can make extraction requests on your behalf.</li>
   </ul>
 
   <h2>How your data is used</h2>
-  <p>All data you enter or upload is used solely to power the features of this app: displaying your dashboard, sheet, rankings, and classmate profiles. Data is stored in your own Firebase account and is not shared with other users, sold, or used for advertising.</p>
+  <p>All data you enter or upload is used solely to power the features of this app: displaying your dashboard, sheet, rankings, and classmate profiles. Data is stored in ResultSpace's Firebase project and is not sold or used for advertising. Other users cannot see your account's data, except the class course, roster and result data that the developer shares with his section.</p>
 
   <h2>Third-party services</h2>
   <p>ResultSpace uses Google Firebase for authentication and data storage, and the Google Gemini API for extracting text from uploaded files. These services process data under Google's own privacy terms.</p>
@@ -5747,18 +6220,18 @@ function renderDashboard(){
   const posChange = computePositionChange();
   let posChangeHtml;
   if(!posChange){
-    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon">🏅</div><div class="kpi-num">—</div><div class="kpi-label">Your Position</div></div>`;
+    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></div><div class="kpi-num">—</div><div class="kpi-label">Your Position</div></div>`;
   } else if(posChange.delta===0){
-    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon">🏅</div><div class="kpi-num">#${posChange.currentRank}</div><div class="kpi-label">Your Position</div><div class="kpi-subtext">No change after ${escapeHtml(posChange.examName)}</div></div>`;
+    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></div><div class="kpi-num">#${posChange.currentRank}</div><div class="kpi-label">Your Position</div><div class="kpi-subtext">No change after ${escapeHtml(posChange.examName)}</div></div>`;
   } else {
     const up = posChange.delta>0;
-    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon">🏅</div><div class="kpi-num">#${posChange.currentRank}</div><div class="kpi-label">Your Position</div><div class="kpi-subtext ${up?'vsyou-pos':'vsyou-neg'}">${up?'▲':'▼'} ${Math.abs(posChange.delta)} after ${escapeHtml(posChange.examName)}</div></div>`;
+    posChangeHtml = `<div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></div><div class="kpi-num">#${posChange.currentRank}</div><div class="kpi-label">Your Position</div><div class="kpi-subtext ${up?'vsyou-pos':'vsyou-neg'}">${up?'▲':'▼'} ${Math.abs(posChange.delta)} after ${escapeHtml(posChange.examName)}</div></div>`;
   }
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card"><div class="kpi-icon">🧑‍🎓</div><div class="kpi-num">${students.length}</div><div class="kpi-label">Students</div></div>
-    <div class="kpi-card"><div class="kpi-icon">📝</div><div class="kpi-num">${exams.length}</div><div class="kpi-label">Exams Done</div></div>
+    <div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div><div class="kpi-num">${students.length}</div><div class="kpi-label">Students</div></div>
+    <div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></div><div class="kpi-num">${exams.length}</div><div class="kpi-label">Exams Done</div></div>
     ${posChangeHtml}
-    <div class="kpi-card"><div class="kpi-icon">🥇</div><div class="kpi-num" style="font-size:15px;">${standing[0] ? escapeHtml(standing[0].name||standing[0].roll) : '—'}</div><div class="kpi-label">Top</div></div>
+    <div class="kpi-card"><div class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div><div class="kpi-num" style="font-size:15px;">${standing[0] ? escapeHtml(standing[0].name||standing[0].roll) : '—'}</div><div class="kpi-label">Top</div></div>
   `;
 
   // course-wise breakdown
