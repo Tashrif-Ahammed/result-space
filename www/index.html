@@ -1016,6 +1016,7 @@ input, select, textarea{transition:border-color .2s var(--ease), box-shadow .2s 
     <div class="segmented" role="tablist">
       <button type="button" role="tab" data-admin-tab="users" onclick="switchAdminTab('users')">Users</button>
       <button type="button" role="tab" data-admin-tab="semester" onclick="switchAdminTab('semester')">Semester</button>
+      <button type="button" role="tab" data-admin-tab="approvals" onclick="switchAdminTab('approvals')">Approvals</button>
     </div>
     <div data-admin-panel="users">
       <div class="user-stats" id="userStats"></div>
@@ -1027,6 +1028,10 @@ input, select, textarea{transition:border-color .2s var(--ease), box-shadow .2s 
         <div id="userList"></div>
         <div class="hint" style="margin-top:12px;">An account appears here after it opens the updated app once.</div>
       </div>
+    </div>
+    <div class="card" data-admin-panel="approvals" style="display:none;">
+      <div class="card-head"><div class="card-title">Approvals</div><button class="ghost sm" onclick="loadApprovals()">↻ Refresh</button></div>
+      <div id="approvalList"></div>
     </div>
     <div class="card" data-admin-panel="semester">
       <div class="card-title" style="margin-bottom:6px;">Semester</div>
@@ -2080,7 +2085,7 @@ db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 
 /* App update check: publish appMeta/resultspace in Firestore with {latestVersion, message, updateUrl}.
    The prompt is intentionally delayed until the user has been inside the app for 5 seconds. */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 let pendingAppUpdate = null;
 function versionParts(v){ return String(v||'0').split('.').map(x=>parseInt(x,10)||0); }
 function isVersionNewer(remote,local){
@@ -2128,6 +2133,7 @@ function mirrorSharedPacketIfSource(){
   if(!currentUser || currentUser.email !== SOURCE_EMAIL) return;
   clearTimeout(mirrorTimer);
   mirrorTimer = setTimeout(()=>{
+    if(!userDocLoaded) return; // never publish a stale or half-loaded copy
     const present = presentData();
     db.collection('sharedPackets').doc(SHARED_PACKET_ID).set({
       semester,
@@ -2263,6 +2269,7 @@ function continueWelcomeRecognized(){
   if(rollInput) rollInput.value = settings.myRoll || '';
   if(sharedPacketCache) applySharedDiff(sharedPacketCache);
   markImportPromptSeen();
+  autoImportTashrifSilently();
   refreshAllViews(); renderGreeting(); updateSectionSyncVisibility();
   btn.disabled = false;
   closeWelcome();
@@ -2324,6 +2331,7 @@ function dismissCoachmark(){ document.getElementById('coachmark').classList.remo
 /* ============================= IMPORT FROM TASHRIF (auto-offer once + manual button, always diff-based) ============================= */
 let importPromptChecking = false;
 let importModalAuto = false; // true = shown by the automatic first-login offer, false = opened manually from Settings
+let sharedUnsub = null, sharedLive = null, sharedRetry = null, submitTimer = null, lastSubmitted = null;
 let sharedPacketCache = null; // last-fetched shared packet, so re-opening the modal doesn't always re-fetch
 const IMPORT_PROMPT_TEXT = {
   title: 'Recognized you! 👋',
@@ -2419,18 +2427,127 @@ async function openImportPrompt({auto}={}){
   }
   renderImportPromptSummary();
 }
-// Diffs the shared packet against what the signed-in user already has locally.
-// True when the packet belongs to a different semester than the one this account is in.
+/* ==== SHARED SYNC CORE (pure) ====
+   Shared data is flattened to key -> value. `base` remembers what this account last received, so an
+   untouched item follows the shared copy while anything the person changed stays their own. */
+function flattenShared(data){
+  const out = {};
+  (data.courses||[]).forEach(c=>{ if(c && c.shortName) out[JSON.stringify(['c', c.shortName])] = JSON.stringify([c.fullName||'', c.code||'', c.keywords||'']); });
+  (data.students||[]).forEach(s=>{ if(s && s.roll) out[JSON.stringify(['s', s.roll])] = s.name||''; });
+  (data.exams||[]).forEach(e=>{
+    if(!e) return;
+    out[JSON.stringify(['x', e.course, e.ctNumber])] = 1;
+    Object.entries(e.marks||{}).forEach(([roll,m])=>{
+      if(m && m.value!==null && m.value!==undefined && m.value!=='') out[JSON.stringify(['m', e.course, e.ctNumber, roll])] = Number(m.value);
+    });
+  });
+  return out;
+}
+// adopt = first sync of an account that has no base yet: differing items take the shared value.
+function planSharedSync(local, base, remote, adopt){
+  const set = {}, del = [], next = {};
+  const kinds = new Set(Object.keys(remote).map(k=> JSON.parse(k)[0]));
+  new Set([...Object.keys(remote), ...Object.keys(base||{})]).forEach(k=>{
+    const p = JSON.parse(k), R = remote[k], L = local[k], B = base ? base[k] : undefined;
+    if(p[0]==='m'){
+      const xk = JSON.stringify(['x', p[1], p[2]]);
+      if(base && base[xk] && local[xk]===undefined){ next[k] = R!==undefined ? [R,1] : B; return; } // exam removed by this person
+    }
+    if(R!==undefined){
+      if(L===undefined){ if(!B) set[k] = R; }
+      else if(L!==R && (adopt || (B && L===B[0]))) set[k] = R;
+      next[k] = [R,1];
+    } else if(B){
+      const kindPresent = kinds.has(p[0]) || (p[0]==='m' && kinds.has('x'));
+      if(B[1] && L!==undefined && L===B[0] && kindPresent) del.push(k);
+      else next[k] = B;
+    }
+  });
+  if(!base) Object.keys(local).forEach(k=>{ if(!next[k]) next[k] = [local[k], 0]; });
+  return {set, del, base:next};
+}
+function localChanges(local, base, remote){
+  const out = [];
+  if(!base) return out;
+  new Set([...Object.keys(local), ...Object.keys(base)]).forEach(k=>{
+    const L = local[k], B = base[k] ? base[k][0] : undefined;
+    if(L===B || L===remote[k]) return;
+    out.push({k, v: L===undefined ? null : L, b: B===undefined ? null : B});
+  });
+  return out;
+}
+function validChange(c){
+  try{
+    const p = JSON.parse(c.k), v = c.v;
+    const name = t=> typeof t==='string' && t.length>0 && t.length<=60;
+    const roll = t=> typeof t==='string' && /^[A-Za-z0-9-]{1,20}$/.test(t);
+    const ct = n=> Number.isInteger(n) && n>=1 && n<=20;
+    if(p[0]==='c') return name(p[1]) && (v===null || (typeof v==='string' && v.length<600 && JSON.parse(v).every(t=> typeof t==='string')));
+    if(p[0]==='s') return roll(p[1]) && (v===null || (typeof v==='string' && v.length<=80));
+    if(p[0]==='x') return name(p[1]) && ct(p[2]) && (v===null || v===1);
+    if(p[0]==='m') return name(p[1]) && ct(p[2]) && roll(p[3]) && (v===null || (typeof v==='number' && v>=0 && v<=20));
+    return false;
+  }catch(e){ return false; }
+}
+// Applies key/value changes to a {courses, students, exams} object. force = drop an exam even if it still has marks.
+function applyChanges(data, set, del, force){
+  const findExam = (course, ct)=> data.exams.find(e=> e.course===course && e.ctNumber===ct);
+  const ensureExam = (course, ct)=>{
+    let e = findExam(course, ct);
+    if(!e){ e = {id:'exam_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name:`${course} CT-${ct}`, course, ctNumber:ct, totalMarks:20, marks:{}}; data.exams.push(e); }
+    return e;
+  };
+  Object.entries(set).forEach(([k,v])=>{
+    const p = JSON.parse(k);
+    if(p[0]==='c'){
+      const [fullName, code, keywords] = JSON.parse(v);
+      const c = data.courses.find(x=>x.shortName===p[1]);
+      if(c) Object.assign(c, {fullName, code, keywords}); else data.courses.push({fullName, code, shortName:p[1], keywords});
+    } else if(p[0]==='s'){
+      const s = data.students.find(x=>x.roll===p[1]);
+      if(s) s.name = v; else data.students.push({roll:p[1], name:v});
+    } else if(p[0]==='x') ensureExam(p[1], p[2]);
+    else ensureExam(p[1], p[2]).marks[p[3]] = {value:v, mismatch:false, source:'shared'};
+  });
+  [...del].sort((a,b)=> (JSON.parse(a)[0]==='x') - (JSON.parse(b)[0]==='x')).forEach(k=>{
+    const p = JSON.parse(k);
+    if(p[0]==='c') data.courses = data.courses.filter(c=>c.shortName!==p[1]);
+    else if(p[0]==='s') data.students = data.students.filter(s=>s.roll!==p[1]);
+    else if(p[0]==='m'){ const e = findExam(p[1], p[2]); if(e) delete e.marks[p[3]]; }
+    else data.exams = data.exams.filter(e=> !(e.course===p[1] && e.ctNumber===p[2] && (force || !Object.values(e.marks||{}).some(m=> m && m.value!=null))));
+  });
+  data.students.sort((a,b)=> a.roll.localeCompare(b.roll, undefined, {numeric:true}));
+  return data;
+}
+/* ==== END SHARED SYNC CORE ==== */
 function packetStartsSemester(pkt){ return !!(pkt && pkt.semester) && semId(pkt.semester) !== semId(semester); }
+function loadSharedBase(){ try{ return JSON.parse(storageGet('sharedBase')||'null'); }catch(e){ return null; } }
+function saveSharedBase(items){ storageSet('sharedBase', JSON.stringify({sem:semId(semester), items})); }
+function putSharedData(data){
+  settings.courses = data.courses; students = data.students; exams = data.exams;
+  storageSet('settings', settings); storageSet('students', students); storageSet('exams', exams);
+  renderCourseChips(); populateExamForm(); renderStudents(); renderSheet(); renderExamChips(); refreshAllViews();
+}
+function currentSharedData(){ const p = presentData(); return {courses:p.courses||[], students, exams:p.exams||[]}; }
+// What an import of `pkt` would do, without changing anything.
+function previewShared(pkt){
+  const starts = packetStartsSemester(pkt);
+  const other = semesterArchive[semId(pkt.semester||semester)] || {courses:[], exams:[]};
+  const data = starts ? {courses:other.courses||[], students, exams:other.exams||[]} : currentSharedData();
+  const stored = loadSharedBase();
+  const base = stored && stored.sem===semId(pkt.semester||semester) ? stored.items : null;
+  const local = flattenShared(data);
+  return {local, plan: planSharedSync(local, base, flattenShared(pkt), !stored)};
+}
 function computeSharedDiff(pkt){
-  const base = packetStartsSemester(pkt) ? (semesterArchive[semId(pkt.semester)] || {courses:[], exams:[]}) : presentData();
-  const haveShort = new Set((base.courses||[]).map(c=>c.shortName));
-  const newCourses = (pkt.courses||[]).filter(c=> c && c.shortName && !haveShort.has(c.shortName));
-  const haveRoll = new Set(students.map(s=>s.roll));
-  const newStudents = (pkt.students||[]).filter(s=> s && s.roll && !haveRoll.has(s.roll));
-  const haveExam = new Set((base.exams||[]).map(e=> e.course+'::'+e.ctNumber));
-  const newExams = (pkt.exams||[]).filter(e=> !haveExam.has(e.course+'::'+e.ctNumber));
-  return {newCourses, newStudents, newExams};
+  const {local, plan} = previewShared(pkt);
+  const added = Object.keys(plan.set).filter(k=> local[k]===undefined).map(k=>JSON.parse(k));
+  return {
+    newCourses: added.filter(p=>p[0]==='c').map(p=> (pkt.courses||[]).find(c=>c.shortName===p[1])),
+    newStudents: added.filter(p=>p[0]==='s').map(p=> ({roll:p[1]})),
+    newExams: added.filter(p=>p[0]==='x').map(p=> ({course:p[1], ctNumber:p[2]})),
+    updates: Object.keys(plan.set).filter(k=> local[k]!==undefined).length + plan.del.length
+  };
 }
 function renderImportPromptSummary(){
   const box = document.getElementById('importPromptSummary');
@@ -2444,8 +2561,8 @@ function renderImportPromptSummary(){
     skipBtn.textContent = t.closeBtn;
     return;
   }
-  const {newCourses, newStudents, newExams} = computeSharedDiff(pkt);
-  if(newExams.length===0 && newStudents.length===0 && newCourses.length===0 && !packetStartsSemester(pkt)){
+  const {newCourses, newStudents, newExams, updates} = computeSharedDiff(pkt);
+  if(newExams.length===0 && newStudents.length===0 && newCourses.length===0 && !updates && !packetStartsSemester(pkt)){
     box.innerHTML = `<span class="hint">✅ ${t.nothingNew}</span>`;
     goBtn.style.display = 'none';
     skipBtn.textContent = t.closeBtn;
@@ -2461,6 +2578,7 @@ function renderImportPromptSummary(){
   if(packetStartsSemester(pkt)) extras.push(`New semester: <b>${semLabel(pkt.semester)}</b> (current data moves to Archive)`);
   if(newStudents.length) extras.push(`+${newStudents.length} new classmate${newStudents.length>1?'s':''}`);
   if(newCourses.length) extras.push(`+${newCourses.length} new course${newCourses.length>1?'s':''}`);
+  if(updates) extras.push(`${updates} correction${updates>1?'s':''}`);
   box.innerHTML = `
     <div style="text-align:left; font-size:12.5px; font-weight:700; margin-bottom:4px;">${t.newFoundTitle}</div>
     <div style="text-align:left; font-size:13px; line-height:1.8;">${lines || '<span class="hint">—</span>'}</div>
@@ -2485,21 +2603,26 @@ function skipImportPrompt(){
 // diff that was applied so each caller can decide how to tell the person about it.
 function applySharedDiff(pkt){
   viewSemester(null);
+  const summary = computeSharedDiff(pkt);
   if(packetStartsSemester(pkt)){
     switchPresentSemester(pkt.semester, []);
     toast(`🎓 New semester: ${semLabel(semester)}. Older data is in Archive.`);
   }
-  const {newCourses, newStudents, newExams} = computeSharedDiff(pkt);
-  newCourses.forEach(c=> settings.courses.push({fullName:c.fullName||'', code:c.code||'', shortName:c.shortName, keywords:c.keywords||''}));
-  newStudents.forEach(s=> students.push({roll:s.roll, name:s.name||''}));
-  if(newStudents.length) students.sort((a,b)=> a.roll.localeCompare(b.roll, undefined, {numeric:true}));
-  const examNames = newExams.map(e=> e.name || `${e.course} CT-${e.ctNumber}`);
-  newExams.forEach(e=> exams.push({...e, id:'exam_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)}));
-  if(newCourses.length || newStudents.length || newExams.length){
-    storageSet('settings', settings); storageSet('students', students); storageSet('exams', exams);
-    renderCourseChips(); populateExamForm(); renderStudents(); renderSheet(); renderExamChips(); refreshAllViews();
+  const stored = loadSharedBase();
+  const base = stored && stored.sem===semId(semester) ? stored.items : null;
+  const data = currentSharedData();
+  const local = flattenShared(data);
+  const plan = planSharedSync(local, base, flattenShared(pkt), !stored);
+  const changed = Object.keys(plan.set).length + plan.del.length;
+  // One-time safety copy before the first sync replaces any existing value.
+  if(!stored && Object.keys(plan.set).some(k=> local[k]!==undefined)){
+    storageSet('preSyncBackup', JSON.stringify({students, courses:data.courses, exams:compactExams(data.exams)}));
   }
-  return {newCourses, newStudents, newExams, examNames};
+  saveSharedBase(plan.base);
+  if(changed) putSharedData(applyChanges(cloneData(data), plan.set, plan.del, false));
+  else scheduleSubmission();
+  const examNames = summary.newExams.map(e=> `${e.course} CT-${e.ctNumber}`);
+  return {...summary, examNames, changed};
 }
 function importSharedExamData(){
   const pkt = sharedPacketCache;
@@ -2525,26 +2648,165 @@ function toggleAutoImportTashrif(){
   if(box.checked) autoImportTashrifSilently();
 }
 async function autoImportTashrifSilently(){
-  // NOTE: this previously referenced an undefined TASHRIF_EMAIL constant, which threw a
-  // ReferenceError on every launch and silently killed auto-import. SOURCE_EMAIL is the real one.
   if(!currentUser || currentUser.email === SOURCE_EMAIL) return;
-  if(!isEligibleRoll((settings.myRoll||'').trim())){ devLog('info', 'Auto-import skipped: roll not in eligible range'); return; }
-  if(settings.autoImportTashrif === false){ devLog('info', 'Auto-import skipped: turned off in settings'); return; } // default is ON
-  if(!userDocLoaded || viewSemId) return;
-  try{
-    const snap = await db.collection('sharedPackets').doc(SHARED_PACKET_ID).get();
-    const pkt = snap.exists ? snap.data() : null;
-    if(!pkt || (!(pkt.exams||[]).length && !packetStartsSemester(pkt))) return;
-    if(viewSemId) return; // the person opened an archive while this was loading
-    sharedPacketCache = pkt;
-    const {newCourses, newStudents, newExams, examNames} = applySharedDiff(pkt);
-    if(newExams.length || newStudents.length || newCourses.length){
-      toast(`📦 Auto-imported from Tashrif: ${examNames.length ? examNames.join(', ') : ''}${newStudents.length ? ` +${newStudents.length} classmate${newStudents.length!==1?'s':''}` : ''}`.trim());
+  if(!isEligibleRoll((settings.myRoll||'').trim())) return;
+  if(sharedUnsub){ if(sharedLive) handleSharedPacket(); return; }
+  sharedUnsub = db.collection('sharedPackets').doc(SHARED_PACKET_ID).onSnapshot({includeMetadataChanges:true}, snap=>{
+    if(snap.metadata.fromCache || !snap.exists) return; // never roll back to a stale cached copy
+    sharedLive = sharedPacketCache = snap.data();
+    handleSharedPacket();
+  }, err=> devLog('error', 'Shared data listener failed', err.message));
+}
+function stopSharedListener(){
+  if(sharedUnsub) sharedUnsub();
+  sharedUnsub = null; sharedLive = null;
+  clearTimeout(sharedRetry); clearTimeout(submitTimer); lastSubmitted = null;
+}
+function handleSharedPacket(){
+  clearTimeout(sharedRetry);
+  const pkt = sharedLive;
+  if(!pkt || !currentUser || currentUser.email === SOURCE_EMAIL) return;
+  if(!isEligibleRoll((settings.myRoll||'').trim())) return;
+  // Wait while data is still loading or the person is in the middle of an edit.
+  if(!userDocLoaded || viewSemId || pendingSheetEdits.size || document.querySelector('#reviewOverlay.open, #examReviewOverlay.open, td input')){
+    sharedRetry = setTimeout(handleSharedPacket, 4000); return;
+  }
+  if(settings.autoImportTashrif === false){
+    // Auto import is off: remember the starting point so later edits can still be told apart.
+    if(!loadSharedBase() && !packetStartsSemester(pkt)){
+      const local = flattenShared(currentSharedData()), remote = flattenShared(pkt), items = {};
+      Object.keys(local).forEach(k=> items[k] = [local[k], remote[k]!==undefined ? 1 : 0]);
+      saveSharedBase(items);
     }
+    return;
+  }
+  const r = applySharedDiff(pkt);
+  if(r.changed) toast(`📦 Updated from Tashrif${r.examNames.length ? ': '+r.examNames.join(', ') : ''}`);
+}
+
+/* ---------- Edits waiting for admin approval (silent: the person's own copy is unaffected) ---------- */
+function scheduleSubmission(){
+  if(!currentUser || currentUser.email === SOURCE_EMAIL) return;
+  clearTimeout(submitTimer);
+  const session = sessionToken;
+  submitTimer = setTimeout(()=>{
+    if(session !== sessionToken || !userDocLoaded || viewSemId || !sharedLive) return;
+    if(!isEligibleRoll((settings.myRoll||'').trim())) return;
+    const stored = loadSharedBase(), sem = semId(semester);
+    if(!stored || stored.sem!==sem || packetStartsSemester(sharedLive)) return;
+    const changes = localChanges(flattenShared(currentSharedData()), stored.items, flattenShared(sharedLive)).slice(0, 1500);
+    const sig = JSON.stringify(changes);
+    if(sig === lastSubmitted) return;
+    lastSubmitted = sig;
+    db.collection('submissions').doc(currentUser.uid).set({
+      email: currentUser.email || '', name: settings.myName || '', roll: settings.myRoll || '', sem, changes,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, {mergeFields:['email','name','roll','sem','changes','updatedAt']}).catch(()=>{ lastSubmitted = null; });
+  }, 2500);
+}
+
+/* ---------- Admin: review and approve ---------- */
+let approvalGroups = [];
+async function loadApprovals(){
+  if(!isAdmin()) return;
+  const list = document.getElementById('approvalList');
+  list.innerHTML = '<div class="empty-state">Loading…</div>';
+  try{
+    const snap = await db.collection('submissions').get();
+    viewSemester(null);
+    const mine = flattenShared(currentSharedData()), sem = semId(semester);
+    approvalGroups = [];
+    snap.docs.forEach(doc=>{
+      const d = doc.data(), rejected = new Set(d.rejected||[]), groups = {};
+      if(d.sem !== sem) return;
+      (d.changes||[]).forEach(c=>{
+        if(!validChange(c) || rejected.has(JSON.stringify([c.k,c.v]))) return;
+        if((mine[c.k] ?? null) === c.v) return;
+        const p = JSON.parse(c.k);
+        const title = p[0]==='s' ? `Classmate ${p[1]}` : p[0]==='c' ? `Course ${p[1]}` : `${p[1]} CT-${p[2]}`;
+        (groups[title] = groups[title] || []).push(c);
+      });
+      Object.entries(groups).forEach(([title, changes])=> approvalGroups.push({uid:doc.id, who:[d.name, d.roll, d.email].filter(Boolean).join(' · '), title, changes}));
+    });
+    renderApprovals();
   }catch(e){
-    devLog('error', 'Auto-import from Tashrif failed', e.message);
+    list.innerHTML = e.code==='permission-denied'
+      ? '<div class="empty-state">Firebase is blocking this. Publish the rules from firestore.rules (in the repo) in Firebase Console.</div>'
+      : '<div class="empty-state">Could not load. Check your connection and press Refresh.</div>';
   }
 }
+function describeChange(c){
+  const p = JSON.parse(c.k), now = flattenShared(currentSharedData())[c.k];
+  const show = v=> v===null || v===undefined ? '—' : (p[0]==='c' ? JSON.parse(v).filter(Boolean).join(', ') : v);
+  if(p[0]==='x') return c.v===null ? 'Remove this exam' : 'Add this exam';
+  const label = p[0]==='m' ? `Roll ${p[3]}` : p[0]==='s' ? 'Name' : 'Details';
+  if(p[0]!=='m' && c.v===null) return 'Remove';
+  return `${label}: ${show(now)} → ${show(c.v)}`;
+}
+function renderApprovals(){
+  const list = document.getElementById('approvalList');
+  if(!approvalGroups.length){ list.innerHTML = '<div class="empty-state">Nothing is waiting for approval.</div>'; return; }
+  list.innerHTML = approvalGroups.map((g,i)=>`
+    <div class="settings-section">
+      <b>${escapeHtml(g.title)}</b> <span class="hint">(${g.changes.length})</span>
+      <div class="hint">${escapeHtml(g.who)}</div>
+      <div style="font-size:12.5px; line-height:1.7; max-height:160px; overflow:auto; margin:6px 0;">${g.changes.map(c=>escapeHtml(describeChange(c))).join('<br>')}</div>
+      <div class="row"><button class="sm" onclick="approveChange(${i})">Approve</button><button class="ghost sm" onclick="rejectChange(${i})">Reject</button></div>
+    </div>`).join('');
+}
+function approveChange(i){
+  const g = approvalGroups[i];
+  if(!g || !isAdmin()) return;
+  if(!userDocLoaded){ toast('Your data is still loading. Try again in a moment.'); return; }
+  viewSemester(null);
+  const set = {}, del = [];
+  g.changes.forEach(c=>{ if(c.v===null) del.push(c.k); else set[c.k] = c.v; });
+  putSharedData(applyChanges(cloneData(currentSharedData()), set, del, true)); // mirrors to everyone
+  approvalGroups.splice(i,1); renderApprovals();
+  toast('Approved — sharing with everyone');
+}
+async function rejectChange(i){
+  const g = approvalGroups[i];
+  if(!g || !isAdmin()) return;
+  try{
+    await db.collection('submissions').doc(g.uid).set({rejected: firebase.firestore.FieldValue.arrayUnion(...g.changes.map(c=>JSON.stringify([c.k,c.v])))}, {merge:true});
+    approvalGroups.splice(approvalGroups.indexOf(g),1); renderApprovals();
+    toast('Rejected');
+  }catch(e){ toast('Could not reject — check your connection'); }
+}
+
+/* ---------- Admin: tell old installs about the new APK, once, without any console work ---------- */
+async function publishUpdateNotice(){
+  if(!isAdmin()) return;
+  try{
+    const ref = db.collection('appMeta').doc('resultspace');
+    const snap = await ref.get();
+    if(snap.exists && !isVersionNewer(APP_VERSION, (snap.data()||{}).latestVersion)) return;
+    const res = await fetch('https://api.github.com/repos/Tashrif-Ahammed/result-space/releases/latest');
+    if(!res.ok) return;
+    const apk = ((await res.json()).assets||[]).find(a=> a.name==='app-release.apk');
+    if(!apk) return; // the build has not finished yet; tried again on the next launch
+    await ref.set({latestVersion: APP_VERSION, updateUrl: apk.browser_download_url,
+      message: 'ResultSpace-এর নতুন ভার্সন এসেছে। Accept update চাপলে APK ডাউনলোড হবে।'});
+    toast('Update notice sent to old app users');
+  }catch(e){ devLog('info', 'Update notice not published', e.message); }
+}
+
+/* ---------- Reload an open app when a newer build has been deployed ---------- */
+let loadedBuild = null, reloadWanted = false;
+async function checkForNewBuild(){
+  try{
+    const res = await fetch('version.json', {cache:'no-store'});
+    if(!res.ok) return;
+    const {v} = await res.json();
+    if(!loadedBuild) loadedBuild = v; else if(v !== loadedBuild) reloadWanted = true;
+  }catch(e){ /* offline or not deployed */ }
+  const busy = syncStatus==='syncing' || pendingSheetEdits.size || pendingFiles.length || document.querySelector('.modal-overlay.open, td input');
+  if(reloadWanted && !busy) location.reload();
+}
+checkForNewBuild();
+setInterval(checkForNewBuild, 5*60*1000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') checkForNewBuild(); });
 
 let userDocRef = null;
 let userDocCache = {};
@@ -2684,6 +2946,7 @@ async function deleteEverything(){
     settings = {myName:'', myRoll:'', courses:[]};
     semester = {...DEFAULT_SEMESTER}; semesterArchive = {};
     delete userDocCache.semester; delete userDocCache.semesterArchive;
+    delete userDocCache.sharedBase; delete userDocCache.preSyncBackup; stopSharedListener();
     renderSemesterUi();
     try{
       await userDocRef.set({students:[], exams:[], settings, targetsExpectations:{}, updatedAt: firebase.firestore.FieldValue.serverTimestamp()});
@@ -2711,6 +2974,8 @@ async function attemptAccountDeletion(){
     try{
       stopPresence();
       await db.collection('presence').doc(currentUser.uid).delete().catch(()=>{});
+      stopSharedListener();
+      await db.collection('submissions').doc(currentUser.uid).delete().catch(()=>{});
       if(userDocRef) await userDocRef.delete(); // remove the doc entirely, not just its fields
       await currentUser.delete();
       showResultModal(true, 'Your account and all data have been permanently deleted.');
@@ -3222,6 +3487,7 @@ function switchAdminTab(tab){
   document.querySelectorAll('[data-admin-tab]').forEach(b=>{ b.classList.toggle('active', b.dataset.adminTab===tab); b.setAttribute('aria-selected', b.dataset.adminTab===tab); });
   document.querySelectorAll('[data-admin-panel]').forEach(p=> p.style.display = p.dataset.adminPanel===tab ? '' : 'none');
   clearInterval(userRefreshTimer);
+  if(tab === 'approvals'){ loadApprovals(); return; }
   if(tab !== 'users' || !isAdmin()) return;
   loadUsers();
   userRefreshTimer = setInterval(()=>{
@@ -3324,7 +3590,7 @@ function storageSet(key, value){
     }
   }
   userDocCache[key] = value;
-  if(key==='settings' || key==='students' || key==='exams') mirrorSharedPacketIfSource();
+  if(key==='settings' || key==='students' || key==='exams'){ mirrorSharedPacketIfSource(); scheduleSubmission(); }
   if(!userDocRef) return;
   const mySession = sessionToken;   // snapshot NOW — not read again once the timer fires
   const myDocRef  = userDocRef;     // snapshot NOW — never follow a reassigned global
@@ -3457,6 +3723,7 @@ async function authLogout(){
 /* ============================= INIT ============================= */
 auth.onAuthStateChanged(async (user)=>{
   sessionToken++; // invalidate any write scheduled under the previous account/session
+  stopSharedListener(); approvalGroups = [];
   Object.values(storageTimers).forEach(clearTimeout);
   Object.keys(storageTimers).forEach(k=> delete storageTimers[k]);
   students = []; exams = []; targetsExpectations = {};
@@ -3472,7 +3739,7 @@ auth.onAuthStateChanged(async (user)=>{
     // Don't await this — it paints the dashboard from local cache synchronously
     // before its first network call, and keeps syncing in the background after
     // the screen is already up. Awaiting it here would defeat that.
-    loadUserDataAndRenderApp().then(startPresence);
+    loadUserDataAndRenderApp().then(startPresence).then(publishUpdateNotice);
     await revealScreen(splash, document.getElementById('appShell'), 'flex');
     checkForAppUpdateAfterDelay();
     if(justSignedUp){ justSignedUp = false; openWelcome(); }
@@ -4004,6 +4271,8 @@ function openPrivacyPolicy(){
     <li><b>Usage information:</b> when you first and last used the app, how often and for how long, whether you are logged in, the app version and whether it is the Android app or the web. The developer can see this together with your email, name and roll number.</li>
     <li><b>Your Gemini API key</b>, which you provide yourself, is stored only in your account so the app can make extraction requests on your behalf.</li>
   </ul>
+
+  <p>Changes you make to class results, classmates or courses may be sent to the developer for review, and approved changes are shared with the section.</p>
 
   <h2>How your data is used</h2>
   <p>All data you enter or upload is used solely to power the features of this app: displaying your dashboard, sheet, rankings, and classmate profiles. Data is stored in ResultSpace's Firebase project and is not sold or used for advertising. Other users cannot see your account's data, except the class course, roster and result data that the developer shares with his section.</p>

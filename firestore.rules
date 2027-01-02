@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() { return signedIn() && request.auth.token.email == 'tashrifahammed2004@gmail.com'; }
+
+    match /users/{uid} { allow read, write: if owner(uid); }
+    match /sharedPackets/{id} { allow read: if signedIn(); allow write: if admin(); }
+    match /appMeta/{id} { allow read: if signedIn(); allow write: if admin(); }
+    match /presence/{uid} {
+      allow get, create, update, delete: if owner(uid);
+      allow read: if admin();
+    }
+    match /submissions/{uid} {
+      allow get, create, update, delete: if owner(uid);
+      allow read, update, delete: if admin();
+    }
+  }
+}

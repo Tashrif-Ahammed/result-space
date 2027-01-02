@@ -6,6 +6,8 @@ on:
     # need a new APK. The APK only rebuilds when native/config files change, or when run manually.
     paths-ignore: [ 'www/**', 'README.md' ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -65,6 +67,12 @@ jobs:
         with:
           name: resultspace-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
+      # Gives old users one permanent download link: /releases/latest/download/app-release.apk
+      - name: Publish release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apk-${{ github.run_number }}-${{ github.run_attempt }}" android/app/build/outputs/apk/release/app-release.apk --title "ResultSpace build ${{ github.run_number }}" --notes "Signed release APK" --latest
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
